@@ -1,0 +1,25 @@
+# React
+frontend/node_modules/
+frontend/dist/
+
+# Environment variables
+.env
+.env.*
+!*.env.example
+backend/.env
+
+# User uploads
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+
+# Logs
+backend/storage/logs/*
+!backend/storage/logs/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
