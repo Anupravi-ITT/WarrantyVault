@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
+use App\Controllers\ProductController;
 use App\Core\Response;
 use App\Core\Router;
 use App\Middleware\AdminMiddleware;
@@ -33,6 +34,13 @@ return static function (Router $router): void {
     $router->post('/api/admin/categories', [$categoryController, 'store'], [$adminGuard]);
     $router->put('/api/admin/categories/{id}', [$categoryController, 'update'], [$adminGuard]);
     $router->patch('/api/admin/categories/{id}/status', [$categoryController, 'toggleStatus'], [$adminGuard]);
+
+    $productController = new ProductController();
+    $router->get('/api/products', [$productController, 'index'], [$authGuard]);
+    $router->get('/api/products/{id}', [$productController, 'show'], [$authGuard]);
+    $router->post('/api/products', [$productController, 'store'], [$authGuard]);
+    $router->put('/api/products/{id}', [$productController, 'update'], [$authGuard]);
+    $router->patch('/api/products/{id}/archive', [$productController, 'archive'], [$authGuard]);
 
     $adminController = new AdminController();
     $router->get('/api/admin/summary', [$adminController, 'summary'], [$adminGuard]);
