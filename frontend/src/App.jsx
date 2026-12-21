@@ -4,10 +4,12 @@ import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import ProductsPage from './pages/ProductsPage';
 import RegisterPage from './pages/RegisterPage';
 import './App.css';
 
-function OverviewHome({ onOpenAdmin }) {
+function OverviewHome({ onOpenProducts, onOpenAdmin }) {
   const { user, isAdmin } = useAuth();
   const [categories, setCategories] = useState([]);
 
@@ -26,11 +28,16 @@ function OverviewHome({ onOpenAdmin }) {
             Signed in as <strong>{user.email}</strong>
           </p>
         </div>
-        {isAdmin && (
-          <button type="button" className="btn-primary" onClick={onOpenAdmin}>
-            Open Admin Panel
+        <div className="actions-cell">
+          <button type="button" className="btn-primary" onClick={onOpenProducts}>
+            Manage My Products
           </button>
-        )}
+          {isAdmin && (
+            <button type="button" className="btn-secondary" onClick={onOpenAdmin}>
+              Open Admin Panel
+            </button>
+          )}
+        </div>
       </div>
 
       <section className="card">
@@ -60,6 +67,7 @@ function AppShell() {
   const { loading, isAuthenticated, isAdmin } = useAuth();
   const [authMode, setAuthMode] = useState('login');
   const [activePage, setActivePage] = useState('dashboard');
+  const [selectedProductId, setSelectedProductId] = useState(null);
 
   if (loading) {
     return (
@@ -81,17 +89,41 @@ function AppShell() {
     );
   }
 
-  const currentPage = activePage === 'admin' && isAdmin ? 'admin' : 'dashboard';
+  function handleNavigate(pageId) {
+    setActivePage(pageId);
+    if (pageId !== 'products') {
+      setSelectedProductId(null);
+    }
+  }
+
+  function openProductDetail(productId) {
+    setActivePage('products');
+    setSelectedProductId(productId);
+  }
+
+  const currentPage = activePage === 'admin' && isAdmin ? 'admin' : activePage;
 
   return (
     <div className="app-shell">
-      <Navbar activePage={currentPage} onNavigate={setActivePage} />
+      <Navbar activePage={currentPage} onNavigate={handleNavigate} />
 
       <main className="main-content">
         {currentPage === 'admin' ? (
           <AdminPage />
+        ) : currentPage === 'products' ? (
+          selectedProductId !== null ? (
+            <ProductDetailPage
+              productId={selectedProductId}
+              onBack={() => setSelectedProductId(null)}
+            />
+          ) : (
+            <ProductsPage onSelectProduct={openProductDetail} />
+          )
         ) : (
-          <OverviewHome onOpenAdmin={() => setActivePage('admin')} />
+          <OverviewHome
+            onOpenProducts={() => handleNavigate('products')}
+            onOpenAdmin={() => handleNavigate('admin')}
+          />
         )}
       </main>
     </div>

@@ -5,6 +5,7 @@ export default function Navbar({ activePage, onNavigate }) {
 
   const navItems = [
     { id: 'dashboard', label: 'Overview' },
+    { id: 'products', label: 'Products' },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel' }] : []),
   ];
 
