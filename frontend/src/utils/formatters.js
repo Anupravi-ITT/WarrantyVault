@@ -26,6 +26,8 @@ export function getWarrantyStatusLabel(status) {
       return 'Expiring Soon';
     case 'expired':
       return 'Expired';
+    case 'none':
+      return 'No Warranty';
     default:
       return 'Unknown';
   }
