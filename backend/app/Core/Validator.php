@@ -54,6 +54,26 @@ final class Validator
         return $this;
     }
 
+    public function nonNegative(string $field, string $label): self
+    {
+        $value = $this->data[$field] ?? null;
+        if ($value !== null && $value !== '' && (!is_numeric($value) || (float) $value < 0)) {
+            $this->errors[$field] = "{$label} must be zero or greater.";
+        }
+
+        return $this;
+    }
+
+    public function positiveInt(string $field, string $label): self
+    {
+        $value = $this->data[$field] ?? null;
+        if ($value === null || $value === '' || filter_var($value, FILTER_VALIDATE_INT) === false || (int) $value <= 0) {
+            $this->errors[$field] = "{$label} must be a valid selection.";
+        }
+
+        return $this;
+    }
+
     public function date(string $field, string $label): self
     {
         $value = $this->data[$field] ?? null;
