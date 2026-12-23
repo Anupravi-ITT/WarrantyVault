@@ -53,3 +53,25 @@ export function formatDaysRemaining(status, daysRemaining) {
   const overdueDays = Math.abs(daysRemaining);
   return overdueDays === 1 ? 'Expired 1 day ago' : `Expired ${overdueDays} days ago`;
 }
+
+export function getDocumentTypeLabel(documentType) {
+  switch (documentType) {
+    case 'invoice':
+      return 'Purchase Invoice';
+    case 'warranty_certificate':
+      return 'Warranty Certificate';
+    case 'service_receipt':
+      return 'Service Receipt';
+    case 'other':
+      return 'Other Document';
+    default:
+      return 'Document';
+  }
+}
+
+export function formatFileSize(bytes) {
+  const size = Number(bytes || 0);
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(2)} MB`;
+}
