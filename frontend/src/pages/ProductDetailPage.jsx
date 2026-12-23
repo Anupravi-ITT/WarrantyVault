@@ -1,34 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchActiveCategories } from '../api/categories';
 import { archiveProduct, fetchProduct } from '../api/products';
+import { deleteWarranty, fetchProductWarranties } from '../api/warranties';
 import ProductFormModal from '../components/ProductFormModal';
 import StatusBadge from '../components/StatusBadge';
+import WarrantyFormModal from '../components/WarrantyFormModal';
 import {
   formatCurrency,
   formatDate,
+  formatDaysRemaining,
   getWarrantyStatusLabel,
 } from '../utils/formatters';
 
 export default function ProductDetailPage({ productId, onBack }) {
   const [product, setProduct] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [warranties, setWarranties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [warrantyModalOpen, setWarrantyModalOpen] = useState(false);
+  const [editingWarranty, setEditingWarranty] = useState(null);
+
+  const refreshProductAndWarranties = useCallback(async () => {
+    const [productRes, warrantiesRes] = await Promise.all([
+      fetchProduct(productId),
+      fetchProductWarranties(productId),
+    ]);
+    setProduct(productRes.product);
+    setWarranties(warrantiesRes.warranties || []);
+  }, [productId]);
 
   useEffect(() => {
     let active = true;
 
     async function loadProductDetail() {
       try {
-        const [productRes, categoriesRes] = await Promise.all([
+        const [productRes, categoriesRes, warrantiesRes] = await Promise.all([
           fetchProduct(productId),
           fetchActiveCategories(),
+          fetchProductWarranties(productId),
         ]);
         if (!active) return;
         setProduct(productRes.product);
         setCategories(categoriesRes.categories || []);
+        setWarranties(warrantiesRes.warranties || []);
         setError('');
       } catch (err) {
         if (active) {
@@ -60,6 +77,35 @@ export default function ProductDetailPage({ productId, onBack }) {
       );
     } catch (err) {
       setError(err.message || 'Unable to update archive status.');
+    }
+  }
+
+  async function handleWarrantySaved(_savedWarranty, isEditing) {
+    setWarrantyModalOpen(false);
+    setEditingWarranty(null);
+    setError('');
+    setFeedback(isEditing ? 'Warranty record updated.' : 'Warranty record added.');
+
+    try {
+      await refreshProductAndWarranties();
+    } catch (err) {
+      setError(err.message || 'Warranty saved, but failed to refresh view.');
+    }
+  }
+
+  async function handleDeleteWarranty(warranty) {
+    if (!window.confirm(`Delete "${warranty.warranty_type}" from ${warranty.provider}?`)) {
+      return;
+    }
+
+    setError('');
+    setFeedback('');
+    try {
+      await deleteWarranty(warranty.id);
+      setFeedback('Warranty record deleted.');
+      await refreshProductAndWarranties();
+    } catch (err) {
+      setError(err.message || 'Unable to delete warranty record.');
     }
   }
 
@@ -102,7 +148,8 @@ export default function ProductDetailPage({ productId, onBack }) {
             </div>
             <p className="muted">
               {product.brand}
-              {product.model ? ` · ${product.model}` : ''} · {product.category_name}
+              {product.model ? ` · ${product.model}` : ''} · {product.category_name} ·{' '}
+              {formatDaysRemaining(product.warranty_status, product.warranty_days_remaining)}
             </p>
           </div>
         </div>
@@ -171,6 +218,80 @@ export default function ProductDetailPage({ productId, onBack }) {
         </div>
       </section>
 
+      <section className="card">
+        <div className="section-header">
+          <div>
+            <h2>Warranties &amp; Coverage</h2>
+            <p className="muted">
+              Track manufacturer, extended, and store warranty coverage with automatic expiry monitoring.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-primary btn-sm"
+            onClick={() => {
+              setEditingWarranty(null);
+              setWarrantyModalOpen(true);
+            }}
+          >
+            + Add Warranty
+          </button>
+        </div>
+
+        {warranties.length === 0 ? (
+          <div className="empty-state">
+            <h3>No warranties added yet</h3>
+            <p className="muted">
+              Click <strong>+ Add Warranty</strong> to record coverage terms and track expiry dates.
+            </p>
+          </div>
+        ) : (
+          <div className="warranty-list">
+            {warranties.map((warranty) => (
+              <article key={warranty.id} className="warranty-card">
+                <div className="warranty-card-main">
+                  <div className="title-row">
+                    <h3>{warranty.warranty_type}</h3>
+                    <StatusBadge
+                      variant={warranty.status}
+                      label={getWarrantyStatusLabel(warranty.status)}
+                    />
+                  </div>
+                  <p className="muted">
+                    Provider: <strong>{warranty.provider}</strong> · Valid{' '}
+                    {formatDate(warranty.start_date)} &rarr; {formatDate(warranty.expiry_date)} (
+                    {formatDaysRemaining(warranty.status, warranty.days_remaining)})
+                  </p>
+                  {warranty.coverage_description && (
+                    <p className="warranty-coverage">{warranty.coverage_description}</p>
+                  )}
+                </div>
+
+                <div className="actions-cell">
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => {
+                      setEditingWarranty(warranty);
+                      setWarrantyModalOpen(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger-outline btn-sm"
+                    onClick={() => handleDeleteWarranty(warranty)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       {editModalOpen && (
         <ProductFormModal
           categories={categories}
@@ -181,6 +302,19 @@ export default function ProductDetailPage({ productId, onBack }) {
             setEditModalOpen(false);
             setFeedback('Product details updated.');
           }}
+        />
+      )}
+
+      {warrantyModalOpen && (
+        <WarrantyFormModal
+          productId={product.id}
+          defaultStartDate={product.purchase_date}
+          initialWarranty={editingWarranty}
+          onClose={() => {
+            setWarrantyModalOpen(false);
+            setEditingWarranty(null);
+          }}
+          onSaved={handleWarrantySaved}
         />
       )}
     </div>

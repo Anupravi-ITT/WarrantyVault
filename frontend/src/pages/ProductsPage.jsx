@@ -6,6 +6,7 @@ import StatusBadge from '../components/StatusBadge';
 import {
   formatCurrency,
   formatDate,
+  formatDaysRemaining,
   getWarrantyStatusLabel,
 } from '../utils/formatters';
 
@@ -231,6 +232,14 @@ export default function ProductsPage({ onSelectProduct }) {
                         variant={product.warranty_status}
                         label={getWarrantyStatusLabel(product.warranty_status)}
                       />
+                      {product.warranty_status !== 'none' && (
+                        <div className="muted table-subtext">
+                          {formatDaysRemaining(
+                            product.warranty_status,
+                            product.warranty_days_remaining
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="text-right actions-cell">
                       <button
