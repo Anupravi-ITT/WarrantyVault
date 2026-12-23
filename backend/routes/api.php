@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
+use App\Controllers\DocumentController;
 use App\Controllers\ProductController;
 use App\Controllers\WarrantyController;
 use App\Core\Response;
@@ -48,6 +49,12 @@ return static function (Router $router): void {
     $router->post('/api/products/{productId}/warranties', [$warrantyController, 'store'], [$authGuard]);
     $router->put('/api/warranties/{id}', [$warrantyController, 'update'], [$authGuard]);
     $router->delete('/api/warranties/{id}', [$warrantyController, 'destroy'], [$authGuard]);
+
+    $documentController = new DocumentController();
+    $router->get('/api/products/{productId}/documents', [$documentController, 'indexByProduct'], [$authGuard]);
+    $router->post('/api/products/{productId}/documents', [$documentController, 'store'], [$authGuard]);
+    $router->get('/api/documents/{id}/file', [$documentController, 'serveFile'], [$authGuard]);
+    $router->delete('/api/documents/{id}', [$documentController, 'destroy'], [$authGuard]);
 
     $adminController = new AdminController();
     $router->get('/api/admin/summary', [$adminController, 'summary'], [$adminGuard]);
