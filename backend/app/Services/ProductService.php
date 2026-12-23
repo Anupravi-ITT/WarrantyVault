@@ -33,7 +33,7 @@ final class ProductService
     /** @return array<string, mixed> */
     public function getOwnedProduct(int $productId, int $userId): array
     {
-        $product = $this->requireOwnedProductRow($productId, $userId);
+        $product = ProductOwnership::requireOwnedProduct($productId, $userId);
         return $this->formatProduct($product);
     }
 
@@ -63,7 +63,7 @@ final class ProductService
      */
     public function updateProduct(int $productId, int $userId, array $input): array
     {
-        $existing = $this->requireOwnedProductRow($productId, $userId);
+        $existing = ProductOwnership::requireOwnedProduct($productId, $userId);
         $categoryId = (int) $input['category_id'];
 
         if ($categoryId !== (int) $existing['category_id']) {
@@ -83,7 +83,7 @@ final class ProductService
     /** @return array<string, mixed> */
     public function setArchiveStatus(int $productId, int $userId, bool $isArchived): array
     {
-        $this->requireOwnedProductRow($productId, $userId);
+        ProductOwnership::requireOwnedProduct($productId, $userId);
         Product::setArchivedStatus($productId, $isArchived);
 
         $updated = Product::findById($productId);
@@ -92,21 +92,6 @@ final class ProductService
         }
 
         return $this->formatProduct($updated);
-    }
-
-    /** @return array<string, mixed> */
-    private function requireOwnedProductRow(int $productId, int $userId): array
-    {
-        $product = Product::findById($productId);
-        if ($product === null) {
-            throw new RuntimeException('Product not found.', 404);
-        }
-
-        if ((int) $product['user_id'] !== $userId) {
-            throw new RuntimeException('You do not have permission to access this product.', 403);
-        }
-
-        return $product;
     }
 
     private function ensureActiveCategoryExists(int $categoryId): void

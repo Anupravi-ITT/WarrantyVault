@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\Product;
 use App\Models\Warranty;
 use RuntimeException;
 
@@ -13,7 +12,7 @@ final class WarrantyService
     /** @return array<int, array<string, mixed>> */
     public function listForProduct(int $productId, int $userId): array
     {
-        $this->ensureProductOwnedByUser($productId, $userId);
+        ProductOwnership::requireOwnedProduct($productId, $userId);
 
         $rows = Warranty::findByProductId($productId);
         return array_map([$this, 'formatWarranty'], $rows);
@@ -25,7 +24,7 @@ final class WarrantyService
      */
     public function createForProduct(int $productId, int $userId, array $input): array
     {
-        $this->ensureProductOwnedByUser($productId, $userId);
+        ProductOwnership::requireOwnedProduct($productId, $userId);
         $normalized = $this->normalizeWarrantyPayload($input);
         $this->assertValidDateRange($normalized['start_date'], $normalized['expiry_date']);
 
@@ -63,18 +62,6 @@ final class WarrantyService
     {
         $this->requireOwnedWarrantyRow($warrantyId, $userId);
         Warranty::delete($warrantyId);
-    }
-
-    private function ensureProductOwnedByUser(int $productId, int $userId): void
-    {
-        $product = Product::findById($productId);
-        if ($product === null) {
-            throw new RuntimeException('Product not found.', 404);
-        }
-
-        if ((int) $product['user_id'] !== $userId) {
-            throw new RuntimeException('You do not have permission to access this product.', 403);
-        }
     }
 
     /** @return array<string, mixed> */
