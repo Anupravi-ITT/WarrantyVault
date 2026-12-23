@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchActiveCategories } from '../api/categories';
+import { deleteDocument, fetchProductDocuments } from '../api/documents';
 import { archiveProduct, fetchProduct } from '../api/products';
 import { deleteWarranty, fetchProductWarranties } from '../api/warranties';
+import DocumentPreviewModal from '../components/DocumentPreviewModal';
+import DocumentsSection from '../components/DocumentsSection';
+import DocumentUploadModal from '../components/DocumentUploadModal';
 import ProductFormModal from '../components/ProductFormModal';
 import StatusBadge from '../components/StatusBadge';
+import WarrantiesSection from '../components/WarrantiesSection';
 import WarrantyFormModal from '../components/WarrantyFormModal';
 import {
   formatCurrency,
@@ -16,12 +21,16 @@ export default function ProductDetailPage({ productId, onBack }) {
   const [product, setProduct] = useState(null);
   const [categories, setCategories] = useState([]);
   const [warranties, setWarranties] = useState([]);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [warrantyModalOpen, setWarrantyModalOpen] = useState(false);
   const [editingWarranty, setEditingWarranty] = useState(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [previewDocument, setPreviewDocument] = useState(null);
 
   const refreshProductAndWarranties = useCallback(async () => {
     const [productRes, warrantiesRes] = await Promise.all([
@@ -37,15 +46,17 @@ export default function ProductDetailPage({ productId, onBack }) {
 
     async function loadProductDetail() {
       try {
-        const [productRes, categoriesRes, warrantiesRes] = await Promise.all([
+        const [productRes, categoriesRes, warrantiesRes, documentsRes] = await Promise.all([
           fetchProduct(productId),
           fetchActiveCategories(),
           fetchProductWarranties(productId),
+          fetchProductDocuments(productId),
         ]);
         if (!active) return;
         setProduct(productRes.product);
         setCategories(categoriesRes.categories || []);
         setWarranties(warrantiesRes.warranties || []);
+        setDocuments(documentsRes.documents || []);
         setError('');
       } catch (err) {
         if (active) {
@@ -106,6 +117,29 @@ export default function ProductDetailPage({ productId, onBack }) {
       await refreshProductAndWarranties();
     } catch (err) {
       setError(err.message || 'Unable to delete warranty record.');
+    }
+  }
+
+  function handleDocumentUploaded(uploadedDoc) {
+    setUploadModalOpen(false);
+    setError('');
+    setDocuments((prev) => [uploadedDoc, ...prev]);
+    setFeedback(`"${uploadedDoc.original_filename}" uploaded.`);
+  }
+
+  async function handleDeleteDocument(document) {
+    if (!window.confirm(`Delete document "${document.original_filename}"?`)) {
+      return;
+    }
+
+    setError('');
+    setFeedback('');
+    try {
+      await deleteDocument(document.id);
+      setDocuments((prev) => prev.filter((item) => item.id !== document.id));
+      setFeedback(`"${document.original_filename}" deleted.`);
+    } catch (err) {
+      setError(err.message || 'Unable to delete document.');
     }
   }
 
@@ -218,79 +252,25 @@ export default function ProductDetailPage({ productId, onBack }) {
         </div>
       </section>
 
-      <section className="card">
-        <div className="section-header">
-          <div>
-            <h2>Warranties &amp; Coverage</h2>
-            <p className="muted">
-              Track manufacturer, extended, and store warranty coverage with automatic expiry monitoring.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn-primary btn-sm"
-            onClick={() => {
-              setEditingWarranty(null);
-              setWarrantyModalOpen(true);
-            }}
-          >
-            + Add Warranty
-          </button>
-        </div>
+      <WarrantiesSection
+        warranties={warranties}
+        onAdd={() => {
+          setEditingWarranty(null);
+          setWarrantyModalOpen(true);
+        }}
+        onEdit={(warranty) => {
+          setEditingWarranty(warranty);
+          setWarrantyModalOpen(true);
+        }}
+        onDelete={handleDeleteWarranty}
+      />
 
-        {warranties.length === 0 ? (
-          <div className="empty-state">
-            <h3>No warranties added yet</h3>
-            <p className="muted">
-              Click <strong>+ Add Warranty</strong> to record coverage terms and track expiry dates.
-            </p>
-          </div>
-        ) : (
-          <div className="warranty-list">
-            {warranties.map((warranty) => (
-              <article key={warranty.id} className="warranty-card">
-                <div className="warranty-card-main">
-                  <div className="title-row">
-                    <h3>{warranty.warranty_type}</h3>
-                    <StatusBadge
-                      variant={warranty.status}
-                      label={getWarrantyStatusLabel(warranty.status)}
-                    />
-                  </div>
-                  <p className="muted">
-                    Provider: <strong>{warranty.provider}</strong> · Valid{' '}
-                    {formatDate(warranty.start_date)} &rarr; {formatDate(warranty.expiry_date)} (
-                    {formatDaysRemaining(warranty.status, warranty.days_remaining)})
-                  </p>
-                  {warranty.coverage_description && (
-                    <p className="warranty-coverage">{warranty.coverage_description}</p>
-                  )}
-                </div>
-
-                <div className="actions-cell">
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() => {
-                      setEditingWarranty(warranty);
-                      setWarrantyModalOpen(true);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-danger-outline btn-sm"
-                    onClick={() => handleDeleteWarranty(warranty)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <DocumentsSection
+        documents={documents}
+        onUploadClick={() => setUploadModalOpen(true)}
+        onPreview={setPreviewDocument}
+        onDelete={handleDeleteDocument}
+      />
 
       {editModalOpen && (
         <ProductFormModal
@@ -315,6 +295,22 @@ export default function ProductDetailPage({ productId, onBack }) {
             setEditingWarranty(null);
           }}
           onSaved={handleWarrantySaved}
+        />
+      )}
+
+      {uploadModalOpen && (
+        <DocumentUploadModal
+          productId={product.id}
+          warranties={warranties}
+          onClose={() => setUploadModalOpen(false)}
+          onUploaded={handleDocumentUploaded}
+        />
+      )}
+
+      {previewDocument && (
+        <DocumentPreviewModal
+          document={previewDocument}
+          onClose={() => setPreviewDocument(null)}
         />
       )}
     </div>
