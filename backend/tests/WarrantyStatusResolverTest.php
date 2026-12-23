@@ -36,3 +36,7 @@ assertSameValue(30, $boundaryThirty['days_remaining'], '30 days boundary exact c
 $activeThirtyOne = WarrantyStatusResolver::resolveForDate('2027-01-21', $today);
 assertSameValue('active', $activeThirtyOne['status'], '31 days remaining is active');
 assertSameValue(31, $activeThirtyOne['days_remaining'], '31 days count');
+
+assertSameValue(true, WarrantyStatusResolver::isValidDateRange('2026-01-01', '2026-12-31'), 'expiry after start is valid');
+assertSameValue(true, WarrantyStatusResolver::isValidDateRange('2026-01-01', '2026-01-01'), 'same-day expiry is valid');
+assertSameValue(false, WarrantyStatusResolver::isValidDateRange('2026-05-10', '2026-05-09'), 'expiry before start is invalid');

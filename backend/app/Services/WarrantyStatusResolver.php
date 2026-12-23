@@ -30,6 +30,14 @@ final class WarrantyStatusResolver
         ];
     }
 
+    public static function isValidDateRange(string $startDate, string $expiryDate): bool
+    {
+        $start = new DateTimeImmutable($startDate);
+        $expiry = new DateTimeImmutable($expiryDate);
+
+        return $expiry >= $start;
+    }
+
     private static function classifyDaysRemaining(int $daysRemaining): string
     {
         if ($daysRemaining < 0) {
