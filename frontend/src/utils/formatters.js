@@ -32,3 +32,24 @@ export function getWarrantyStatusLabel(status) {
       return 'Unknown';
   }
 }
+
+export function formatDaysRemaining(status, daysRemaining) {
+  if (status === 'none' || daysRemaining === null || daysRemaining === undefined) {
+    return 'No coverage recorded';
+  }
+
+  if (daysRemaining === 0) {
+    return 'Expires today';
+  }
+
+  if (daysRemaining === 1) {
+    return '1 day remaining';
+  }
+
+  if (daysRemaining > 1) {
+    return `${daysRemaining} days remaining`;
+  }
+
+  const overdueDays = Math.abs(daysRemaining);
+  return overdueDays === 1 ? 'Expired 1 day ago' : `Expired ${overdueDays} days ago`;
+}
