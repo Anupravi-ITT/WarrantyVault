@@ -6,6 +6,7 @@ use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\ProductController;
+use App\Controllers\WarrantyController;
 use App\Core\Response;
 use App\Core\Router;
 use App\Middleware\AdminMiddleware;
@@ -41,6 +42,12 @@ return static function (Router $router): void {
     $router->post('/api/products', [$productController, 'store'], [$authGuard]);
     $router->put('/api/products/{id}', [$productController, 'update'], [$authGuard]);
     $router->patch('/api/products/{id}/archive', [$productController, 'archive'], [$authGuard]);
+
+    $warrantyController = new WarrantyController();
+    $router->get('/api/products/{productId}/warranties', [$warrantyController, 'indexByProduct'], [$authGuard]);
+    $router->post('/api/products/{productId}/warranties', [$warrantyController, 'store'], [$authGuard]);
+    $router->put('/api/warranties/{id}', [$warrantyController, 'update'], [$authGuard]);
+    $router->delete('/api/warranties/{id}', [$warrantyController, 'destroy'], [$authGuard]);
 
     $adminController = new AdminController();
     $router->get('/api/admin/summary', [$adminController, 'summary'], [$adminGuard]);
