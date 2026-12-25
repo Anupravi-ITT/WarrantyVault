@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchActiveCategories } from '../api/categories';
 import { deleteDocument, fetchProductDocuments } from '../api/documents';
 import { archiveProduct, fetchProduct } from '../api/products';
+import {
+  deleteServiceRecord,
+  fetchProductServiceRecords,
+} from '../api/services';
 import { deleteWarranty, fetchProductWarranties } from '../api/warranties';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
 import DocumentsSection from '../components/DocumentsSection';
 import DocumentUploadModal from '../components/DocumentUploadModal';
 import ProductFormModal from '../components/ProductFormModal';
+import ServiceRecordFormModal from '../components/ServiceRecordFormModal';
+import ServiceRecordsSection from '../components/ServiceRecordsSection';
 import StatusBadge from '../components/StatusBadge';
 import WarrantiesSection from '../components/WarrantiesSection';
 import WarrantyFormModal from '../components/WarrantyFormModal';
@@ -22,6 +28,8 @@ export default function ProductDetailPage({ productId, onBack }) {
   const [categories, setCategories] = useState([]);
   const [warranties, setWarranties] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [serviceRecords, setServiceRecords] = useState([]);
+  const [costSummary, setCostSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -31,6 +39,8 @@ export default function ProductDetailPage({ productId, onBack }) {
   const [editingWarranty, setEditingWarranty] = useState(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [previewDocument, setPreviewDocument] = useState(null);
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [editingServiceRecord, setEditingServiceRecord] = useState(null);
 
   const refreshProductAndWarranties = useCallback(async () => {
     const [productRes, warrantiesRes] = await Promise.all([
@@ -41,22 +51,32 @@ export default function ProductDetailPage({ productId, onBack }) {
     setWarranties(warrantiesRes.warranties || []);
   }, [productId]);
 
+  const refreshServiceHistory = useCallback(async () => {
+    const serviceRes = await fetchProductServiceRecords(productId);
+    setServiceRecords(serviceRes.records || []);
+    setCostSummary(serviceRes.summary || null);
+  }, [productId]);
+
   useEffect(() => {
     let active = true;
 
     async function loadProductDetail() {
       try {
-        const [productRes, categoriesRes, warrantiesRes, documentsRes] = await Promise.all([
-          fetchProduct(productId),
-          fetchActiveCategories(),
-          fetchProductWarranties(productId),
-          fetchProductDocuments(productId),
-        ]);
+        const [productRes, categoriesRes, warrantiesRes, documentsRes, serviceRes] =
+          await Promise.all([
+            fetchProduct(productId),
+            fetchActiveCategories(),
+            fetchProductWarranties(productId),
+            fetchProductDocuments(productId),
+            fetchProductServiceRecords(productId),
+          ]);
         if (!active) return;
         setProduct(productRes.product);
         setCategories(categoriesRes.categories || []);
         setWarranties(warrantiesRes.warranties || []);
         setDocuments(documentsRes.documents || []);
+        setServiceRecords(serviceRes.records || []);
+        setCostSummary(serviceRes.summary || null);
         setError('');
       } catch (err) {
         if (active) {
@@ -140,6 +160,35 @@ export default function ProductDetailPage({ productId, onBack }) {
       setFeedback(`"${document.original_filename}" deleted.`);
     } catch (err) {
       setError(err.message || 'Unable to delete document.');
+    }
+  }
+
+  async function handleServiceSaved(_savedRecord, isEditing) {
+    setServiceModalOpen(false);
+    setEditingServiceRecord(null);
+    setError('');
+    setFeedback(isEditing ? 'Service record updated.' : 'Service record added.');
+
+    try {
+      await refreshServiceHistory();
+    } catch (err) {
+      setError(err.message || 'Service record saved, but failed to refresh history.');
+    }
+  }
+
+  async function handleDeleteServiceRecord(record) {
+    if (!window.confirm(`Delete service record from "${record.provider}" on ${record.service_date}?`)) {
+      return;
+    }
+
+    setError('');
+    setFeedback('');
+    try {
+      await deleteServiceRecord(record.id);
+      setFeedback('Service record deleted.');
+      await refreshServiceHistory();
+    } catch (err) {
+      setError(err.message || 'Unable to delete service record.');
     }
   }
 
@@ -265,6 +314,22 @@ export default function ProductDetailPage({ productId, onBack }) {
         onDelete={handleDeleteWarranty}
       />
 
+      <ServiceRecordsSection
+        records={serviceRecords}
+        summary={costSummary}
+        documents={documents}
+        onAdd={() => {
+          setEditingServiceRecord(null);
+          setServiceModalOpen(true);
+        }}
+        onEdit={(record) => {
+          setEditingServiceRecord(record);
+          setServiceModalOpen(true);
+        }}
+        onDelete={handleDeleteServiceRecord}
+        onPreviewDocument={setPreviewDocument}
+      />
+
       <DocumentsSection
         documents={documents}
         onUploadClick={() => setUploadModalOpen(true)}
@@ -277,10 +342,11 @@ export default function ProductDetailPage({ productId, onBack }) {
           categories={categories}
           initialProduct={product}
           onClose={() => setEditModalOpen(false)}
-          onSaved={(updatedProduct) => {
+          onSaved={async (updatedProduct) => {
             setProduct(updatedProduct);
             setEditModalOpen(false);
             setFeedback('Product details updated.');
+            await refreshServiceHistory().catch(() => {});
           }}
         />
       )}
@@ -295,6 +361,19 @@ export default function ProductDetailPage({ productId, onBack }) {
             setEditingWarranty(null);
           }}
           onSaved={handleWarrantySaved}
+        />
+      )}
+
+      {serviceModalOpen && (
+        <ServiceRecordFormModal
+          productId={product.id}
+          documents={documents}
+          initialRecord={editingServiceRecord}
+          onClose={() => {
+            setServiceModalOpen(false);
+            setEditingServiceRecord(null);
+          }}
+          onSaved={handleServiceSaved}
         />
       )}
 
