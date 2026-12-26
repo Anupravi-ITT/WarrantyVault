@@ -7,6 +7,7 @@ export default function Navbar({ activePage, onNavigate }) {
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'products', label: 'Products' },
     { id: 'reminders', label: 'Reminders' },
+    { id: 'cost-analysis', label: 'Cost Analysis' },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel' }] : []),
   ];
 

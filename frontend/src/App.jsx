@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
+import CostAnalysisPage from './pages/CostAnalysisPage';
 import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
 import ProductDetailPage from './pages/ProductDetailPage';
@@ -68,6 +69,8 @@ function AppShell() {
           )
         ) : currentPage === 'reminders' ? (
           <RemindersPage onSelectProduct={openProductDetail} />
+        ) : currentPage === 'cost-analysis' ? (
+          <CostAnalysisPage onSelectProduct={openProductDetail} />
         ) : (
           <DashboardPage
             onOpenProducts={() => handleNavigate('products')}
