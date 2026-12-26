@@ -62,7 +62,7 @@ export default function ServiceRecordsSection({
                     <h3>{record.provider}</h3>
                     <StatusBadge
                       variant={record.cost > 0 ? 'warning' : 'active'}
-                      label={record.cost > 0 ? formatCurrency(record.cost) : 'Covered ($0.00)'}
+                      label={record.cost > 0 ? formatCurrency(record.cost) : 'Covered (Rs. 0.00)'}
                     />
                   </div>
                   <p className="muted">

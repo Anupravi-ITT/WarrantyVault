@@ -121,7 +121,7 @@ export default function ServiceRecordFormModal({
           </label>
 
           <label className="field">
-            <span>Cost ($) *</span>
+            <span>Cost (Rs.) *</span>
             <input
               type="number"
               step="0.01"

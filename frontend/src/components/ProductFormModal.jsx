@@ -191,7 +191,7 @@ export default function ProductFormModal({
           </label>
 
           <label className="field">
-            <span>Purchase Price ($) *</span>
+            <span>Purchase Price (Rs.) *</span>
             <input
               type="number"
               step="0.01"

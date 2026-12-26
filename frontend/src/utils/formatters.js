@@ -1,10 +1,11 @@
 export function formatCurrency(amount) {
   const numericAmount = Number(amount || 0);
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
+  const formatted = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(numericAmount);
+
+  return `Rs. ${formatted}`;
 }
 
 export function formatDate(dateString) {
