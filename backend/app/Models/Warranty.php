@@ -109,4 +109,30 @@ final class Warranty
         $stmt = Database::connection()->prepare('DELETE FROM warranties WHERE id = :id');
         $stmt->execute(['id' => $warrantyId]);
     }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function findActiveProductsWarrantiesForUser(int $userId): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT
+                warranties.id,
+                warranties.product_id,
+                warranties.warranty_type,
+                warranties.provider,
+                warranties.start_date,
+                warranties.expiry_date,
+                products.name AS product_name,
+                products.brand,
+                categories.name AS category_name
+             FROM warranties
+             INNER JOIN products ON products.id = warranties.product_id
+             INNER JOIN categories ON categories.id = products.category_id
+             WHERE products.user_id = :user_id
+               AND products.is_archived = 0
+             ORDER BY warranties.expiry_date ASC'
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->fetchAll();
+    }
 }

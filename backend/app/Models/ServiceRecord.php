@@ -116,4 +116,30 @@ final class ServiceRecord
         $stmt = Database::connection()->prepare('DELETE FROM service_records WHERE id = :id');
         $stmt->execute(['id' => $recordId]);
     }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function findRecentForUser(int $userId, int $limit = 5): array
+    {
+        $safeLimit = max(1, min(20, $limit));
+        $stmt = Database::connection()->prepare(
+            "SELECT
+                service_records.id,
+                service_records.product_id,
+                service_records.service_date,
+                service_records.provider,
+                service_records.issue_description,
+                service_records.cost,
+                products.name AS product_name,
+                products.brand
+             FROM service_records
+             INNER JOIN products ON products.id = service_records.product_id
+             WHERE products.user_id = :user_id
+               AND products.is_archived = 0
+             ORDER BY service_records.service_date DESC, service_records.id DESC
+             LIMIT {$safeLimit}"
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->fetchAll();
+    }
 }

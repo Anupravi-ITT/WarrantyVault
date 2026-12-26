@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
+use App\Controllers\DashboardController;
 use App\Controllers\DocumentController;
 use App\Controllers\ProductController;
 use App\Controllers\ServiceRecordController;
@@ -30,6 +31,10 @@ return static function (Router $router): void {
     $router->post('/api/auth/login', [$authController, 'login']);
     $router->post('/api/auth/logout', [$authController, 'logout']);
     $router->get('/api/auth/me', [$authController, 'me'], [$authGuard]);
+
+    $dashboardController = new DashboardController();
+    $router->get('/api/dashboard', [$dashboardController, 'summary'], [$authGuard]);
+    $router->get('/api/reminders', [$dashboardController, 'reminders'], [$authGuard]);
 
     $categoryController = new CategoryController();
     $router->get('/api/categories', [$categoryController, 'index'], [$authGuard]);
