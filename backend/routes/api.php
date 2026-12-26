@@ -8,6 +8,7 @@ use App\Controllers\CategoryController;
 use App\Controllers\DashboardController;
 use App\Controllers\DocumentController;
 use App\Controllers\ProductController;
+use App\Controllers\ReportController;
 use App\Controllers\ServiceRecordController;
 use App\Controllers\WarrantyController;
 use App\Core\Response;
@@ -67,6 +68,10 @@ return static function (Router $router): void {
     $router->post('/api/products/{productId}/service-records', [$serviceController, 'store'], [$authGuard]);
     $router->put('/api/service-records/{id}', [$serviceController, 'update'], [$authGuard]);
     $router->delete('/api/service-records/{id}', [$serviceController, 'destroy'], [$authGuard]);
+
+    $reportController = new ReportController();
+    $router->get('/api/reports/cost-analysis', [$reportController, 'costAnalysis'], [$authGuard]);
+    $router->get('/api/products/{productId}/claim-pack', [$reportController, 'claimPack'], [$authGuard]);
 
     $adminController = new AdminController();
     $router->get('/api/admin/summary', [$adminController, 'summary'], [$adminGuard]);
