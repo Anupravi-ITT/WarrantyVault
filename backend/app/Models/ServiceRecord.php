@@ -142,4 +142,25 @@ final class ServiceRecord
 
         return $stmt->fetchAll();
     }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function findAllForUser(int $userId): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT
+                service_records.id,
+                service_records.product_id,
+                service_records.service_date,
+                service_records.provider,
+                service_records.cost
+             FROM service_records
+             INNER JOIN products ON products.id = service_records.product_id
+             WHERE products.user_id = :user_id
+               AND products.is_archived = 0
+             ORDER BY service_records.service_date DESC'
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->fetchAll();
+    }
 }
