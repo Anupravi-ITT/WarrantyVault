@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchActiveCategories } from '../api/categories';
 import { deleteDocument, fetchProductDocuments } from '../api/documents';
 import { archiveProduct, fetchProduct } from '../api/products';
+import { getClaimPackPdfUrl } from '../api/reports';
 import {
   deleteServiceRecord,
   fetchProductServiceRecords,
@@ -238,6 +239,12 @@ export default function ProductDetailPage({ productId, onBack }) {
         </div>
 
         <div className="actions-cell">
+          <a
+            href={getClaimPackPdfUrl(product.id)}
+            className="btn-primary btn-link"
+          >
+            Download Claim Pack (PDF)
+          </a>
           <button
             type="button"
             className="btn-secondary"
