@@ -1,67 +1,14 @@
-import { useEffect, useState } from 'react';
-import { fetchActiveCategories } from './api/categories';
+import { useState } from 'react';
 import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
+import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import ProductsPage from './pages/ProductsPage';
 import RegisterPage from './pages/RegisterPage';
+import RemindersPage from './pages/RemindersPage';
 import './App.css';
-
-function OverviewHome({ onOpenProducts, onOpenAdmin }) {
-  const { user, isAdmin } = useAuth();
-  const [categories, setCategories] = useState([]);
-
-  useEffect(() => {
-    fetchActiveCategories()
-      .then((data) => setCategories(data.categories || []))
-      .catch(() => setCategories([]));
-  }, []);
-
-  return (
-    <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h1>Welcome back, {user.name}</h1>
-          <p className="muted">
-            Signed in as <strong>{user.email}</strong>
-          </p>
-        </div>
-        <div className="actions-cell">
-          <button type="button" className="btn-primary" onClick={onOpenProducts}>
-            Manage My Products
-          </button>
-          {isAdmin && (
-            <button type="button" className="btn-secondary" onClick={onOpenAdmin}>
-              Open Admin Panel
-            </button>
-          )}
-        </div>
-      </div>
-
-      <section className="card">
-        <div className="section-header">
-          <div>
-            <h2>Available Product Categories</h2>
-            <p className="muted">
-              Active categories ready for organizing your purchased products.
-            </p>
-          </div>
-        </div>
-
-        <div className="category-grid">
-          {categories.map((category) => (
-            <div key={category.id} className="category-tile">
-              <h3>{category.name}</h3>
-              <p className="muted">{category.description || 'No description provided.'}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
 
 function AppShell() {
   const { loading, isAuthenticated, isAdmin } = useAuth();
@@ -119,10 +66,13 @@ function AppShell() {
           ) : (
             <ProductsPage onSelectProduct={openProductDetail} />
           )
+        ) : currentPage === 'reminders' ? (
+          <RemindersPage onSelectProduct={openProductDetail} />
         ) : (
-          <OverviewHome
+          <DashboardPage
             onOpenProducts={() => handleNavigate('products')}
-            onOpenAdmin={() => handleNavigate('admin')}
+            onOpenReminders={() => handleNavigate('reminders')}
+            onSelectProduct={openProductDetail}
           />
         )}
       </main>

@@ -4,8 +4,9 @@ export default function Navbar({ activePage, onNavigate }) {
   const { user, isAdmin, logout } = useAuth();
 
   const navItems = [
-    { id: 'dashboard', label: 'Overview' },
+    { id: 'dashboard', label: 'Dashboard' },
     { id: 'products', label: 'Products' },
+    { id: 'reminders', label: 'Reminders' },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel' }] : []),
   ];
 
