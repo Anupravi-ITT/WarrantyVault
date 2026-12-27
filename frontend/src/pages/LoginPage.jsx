@@ -1,10 +1,15 @@
+import { AlertCircle, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import AuthBrandPanel from '../components/AuthBrandPanel';
+import FormField from '../components/FormField';
+import PrimaryButton from '../components/PrimaryButton';
+import { useAuth } from '../context/useAuth';
 
 export default function LoginPage({ onSwitchToRegister }) {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -23,47 +28,78 @@ export default function LoginPage({ onSwitchToRegister }) {
   }
 
   return (
-    <div className="auth-card">
-      <h1>Sign In to WarrantyVault</h1>
-      <p className="muted">Access your products, warranties, and service records.</p>
+    <div className="auth-split-shell">
+      <AuthBrandPanel />
 
-      {error && <div className="alert-error">{error}</div>}
+      <section className="auth-form-panel">
+        <div className="auth-form-box">
+          <h1>Welcome Back</h1>
+          <p className="page-subheading">Sign in to your WarrantyVault account</p>
 
-      <form onSubmit={handleSubmit} className="stack">
-        <label className="field">
-          <span>Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-          />
-        </label>
+          {error && (
+            <div className="alert-error" role="alert" style={{ marginBottom: '16px' }}>
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <label className="field">
-          <span>Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
-        </label>
+          <form onSubmit={handleSubmit} className="stack">
+            <FormField label="Email address" required>
+              <div className="input-with-icon">
+                <span className="input-leading-icon" aria-hidden="true">
+                  <Mail size={16} />
+                </span>
+                <input
+                  type="email"
+                  className="form-control"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+            </FormField>
 
-        <button type="submit" className="btn-primary" disabled={submitting}>
-          {submitting ? 'Signing in...' : 'Sign In'}
-        </button>
-      </form>
+            <FormField label="Password" required>
+              <div className="input-with-icon">
+                <span className="input-leading-icon" aria-hidden="true">
+                  <Lock size={16} />
+                </span>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className="form-control"
+                  style={{ paddingRight: '38px' }}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className="input-trailing-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </FormField>
 
-      <p className="auth-switch">
-        New to WarrantyVault?{' '}
-        <button type="button" className="link-btn" onClick={onSwitchToRegister}>
-          Create an account
-        </button>
-      </p>
+            <PrimaryButton type="submit" disabled={submitting} style={{ width: '100%', height: '42px' }}>
+              {submitting ? 'Signing in...' : 'Sign In'}
+            </PrimaryButton>
+          </form>
+
+          <p className="auth-switch">
+            Don&apos;t have an account?{' '}
+            <button type="button" className="link-btn" onClick={onSwitchToRegister}>
+              Create Account
+            </button>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
-
