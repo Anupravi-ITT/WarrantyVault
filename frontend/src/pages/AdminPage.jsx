@@ -1,3 +1,14 @@
+import {
+  AlertCircle,
+  CheckCircle2,
+  FolderTree,
+  Package,
+  Plus,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   fetchAdminSummary,
@@ -10,9 +21,32 @@ import {
   toggleCategoryStatus,
   updateCategory,
 } from '../api/categories';
+import DataTable from '../components/DataTable';
+import FormField from '../components/FormField';
+import LoadingState from '../components/LoadingState';
+import PageHeader from '../components/PageHeader';
+import PrimaryButton from '../components/PrimaryButton';
+import SecondaryButton from '../components/SecondaryButton';
+import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { formatDate } from '../utils/formatters';
+
+const CATEGORY_COLUMNS = [
+  { key: 'name', label: 'Name' },
+  { key: 'description', label: 'Description' },
+  { key: 'status', label: 'Status' },
+  { key: 'actions', label: 'Actions', align: 'right' },
+];
+
+const USER_COLUMNS = [
+  { key: 'name', label: 'Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'role', label: 'Role' },
+  { key: 'joined', label: 'Joined' },
+  { key: 'status', label: 'Status' },
+  { key: 'action', label: 'Action', align: 'right' },
+];
 
 export default function AdminPage() {
   const { user: currentUser } = useAuth();
@@ -74,7 +108,9 @@ export default function AdminPage() {
         name: newName,
         description: newDescription,
       });
-      setCategories((prev) => [...prev, data.category].sort((a, b) => a.name.localeCompare(b.name)));
+      setCategories((prev) =>
+        [...prev, data.category].sort((a, b) => a.name.localeCompare(b.name))
+      );
       setNewName('');
       setNewDescription('');
       setFeedback(`Category "${data.category.name}" created.`);
@@ -143,60 +179,58 @@ export default function AdminPage() {
   }
 
   if (loading) {
-    return (
-      <div className="card">
-        <p className="muted">Loading administrator console...</p>
-      </div>
-    );
+    return <LoadingState message="Loading administrator console..." />;
   }
-
-  const summaryCards = summary
-    ? [
-        { label: 'Total Users', value: summary.total_users },
-        { label: 'Active Users', value: summary.active_users },
-        { label: 'Active Categories', value: `${summary.active_categories} / ${summary.total_categories}` },
-        { label: 'Products Tracked', value: summary.total_products },
-        { label: 'Warranties', value: summary.total_warranties },
-        { label: 'Service Records', value: summary.total_service_records },
-      ]
-    : [];
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h1>Administrator Console</h1>
-          <p className="muted">
-            Manage product categories, user activation, and view anonymized application usage metrics.
-          </p>
+      <PageHeader
+        title="Administrator Console"
+        subtitle="Manage product categories, user activation, and view anonymized application usage metrics."
+      />
+
+      {error && (
+        <div className="alert-error" role="alert">
+          <AlertCircle size={16} />
+          <span>{error}</span>
         </div>
-      </div>
+      )}
+      {feedback && (
+        <div className="alert-success" role="status">
+          <CheckCircle2 size={16} />
+          <span>{feedback}</span>
+        </div>
+      )}
 
-      {error && <div className="alert-error">{error}</div>}
-      {feedback && <div className="alert-success">{feedback}</div>}
-
-      <section className="kpi-grid">
-        {summaryCards.map((card) => (
-          <div key={card.label} className="kpi-card">
-            <span className="kpi-label">{card.label}</span>
-            <strong className="kpi-value">{card.value}</strong>
-          </div>
-        ))}
-      </section>
+      {summary && (
+        <section className="kpi-grid">
+          <StatCard icon={<Users size={19} />} label="Total Users" value={summary.total_users} tone="indigo" />
+          <StatCard icon={<UserCheck size={19} />} label="Active Users" value={summary.active_users} tone="success" />
+          <StatCard
+            icon={<FolderTree size={19} />}
+            label="Active Categories"
+            value={`${summary.active_categories} / ${summary.total_categories}`}
+            tone="indigo"
+          />
+          <StatCard icon={<Package size={19} />} label="Products Tracked" value={summary.total_products} tone="indigo" />
+          <StatCard icon={<ShieldCheck size={19} />} label="Warranties" value={summary.total_warranties} tone="success" />
+          <StatCard icon={<Wrench size={19} />} label="Service Records" value={summary.total_service_records} tone="warning" />
+        </section>
+      )}
 
       <section className="card">
         <div className="section-header">
           <div>
-            <h2>Product Categories</h2>
+            <h2 className="section-heading">Product Categories</h2>
             <p className="muted">Maintain categories available to all registered users.</p>
           </div>
         </div>
 
         <form onSubmit={handleCreateCategory} className="inline-form">
-          <div className="field">
+          <FormField error={categoryFieldError}>
             <input
               type="text"
-              className={categoryFieldError ? 'input-error' : ''}
+              className={`form-control ${categoryFieldError ? 'input-error' : ''}`}
               placeholder="Category name (e.g. Cameras)"
               value={newName}
               onChange={(e) => {
@@ -205,171 +239,129 @@ export default function AdminPage() {
               }}
               required
             />
-            {categoryFieldError && (
-              <span className="field-error" role="alert">
-                {categoryFieldError}
-              </span>
-            )}
-          </div>
-          <div className="field">
+          </FormField>
+
+          <FormField>
             <input
               type="text"
+              className="form-control"
               placeholder="Short description (optional)"
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
             />
-          </div>
-          <button type="submit" className="btn-primary inline-form-btn" disabled={submittingCategory}>
+          </FormField>
+
+          <PrimaryButton type="submit" disabled={submittingCategory} style={{ height: '40px' }}>
+            <Plus size={15} />
             {submittingCategory ? 'Adding...' : 'Add Category'}
-          </button>
+          </PrimaryButton>
         </form>
 
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Status</th>
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {categories.map((category) => (
-                <tr key={category.id}>
-                  <td>
-                    {editingId === category.id ? (
-                      <input
-                        type="text"
-                        className="table-input"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                      />
-                    ) : (
-                      <strong>{category.name}</strong>
-                    )}
-                  </td>
-                  <td>
-                    {editingId === category.id ? (
-                      <input
-                        type="text"
-                        className="table-input"
-                        value={editDescription}
-                        onChange={(e) => setEditDescription(e.target.value)}
-                      />
-                    ) : (
-                      <span className="muted">{category.description || '—'}</span>
-                    )}
-                  </td>
-                  <td>
-                    <StatusBadge
-                      variant={category.is_active ? 'active' : 'inactive'}
-                      label={category.is_active ? 'Active' : 'Inactive'}
-                    />
-                  </td>
-                  <td className="text-right actions-cell">
-                    {editingId === category.id ? (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-primary btn-sm"
-                          onClick={() => handleSaveCategory(category.id)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={() => setEditingId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={() => startEditCategory(category)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={() => handleToggleCategory(category)}
-                        >
-                          {category.is_active ? 'Deactivate' : 'Activate'}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable columns={CATEGORY_COLUMNS}>
+          {categories.map((category) => (
+            <tr key={category.id}>
+              <td>
+                {editingId === category.id ? (
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                ) : (
+                  <strong>{category.name}</strong>
+                )}
+              </td>
+              <td>
+                {editingId === category.id ? (
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                  />
+                ) : (
+                  <span className="muted">{category.description || '—'}</span>
+                )}
+              </td>
+              <td>
+                <StatusBadge
+                  variant={category.is_active ? 'active' : 'inactive'}
+                  label={category.is_active ? 'Active' : 'Inactive'}
+                />
+              </td>
+              <td className="text-right">
+                <div className="actions-cell">
+                  {editingId === category.id ? (
+                    <>
+                      <PrimaryButton size="sm" onClick={() => handleSaveCategory(category.id)}>
+                        Save
+                      </PrimaryButton>
+                      <SecondaryButton size="sm" onClick={() => setEditingId(null)}>
+                        Cancel
+                      </SecondaryButton>
+                    </>
+                  ) : (
+                    <>
+                      <SecondaryButton size="sm" onClick={() => startEditCategory(category)}>
+                        Edit
+                      </SecondaryButton>
+                      <SecondaryButton size="sm" onClick={() => handleToggleCategory(category)}>
+                        {category.is_active ? 'Deactivate' : 'Activate'}
+                      </SecondaryButton>
+                    </>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
       </section>
 
       <section className="card">
         <div className="section-header">
           <div>
-            <h2>User Accounts</h2>
+            <h2 className="section-heading">User Accounts</h2>
             <p className="muted">
               Activate or deactivate registered accounts. Private invoices and documents remain inaccessible to admins.
             </p>
           </div>
         </div>
 
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Joined</th>
-                <th>Status</th>
-                <th className="text-right">Action</th>
+        <DataTable columns={USER_COLUMNS}>
+          {users.map((account) => {
+            const isSelf = account.id === currentUser.id;
+            return (
+              <tr key={account.id}>
+                <td><strong>{account.name}</strong></td>
+                <td>{account.email}</td>
+                <td>
+                  <StatusBadge
+                    variant={account.role === 'admin' ? 'admin' : 'user'}
+                    label={account.role}
+                  />
+                </td>
+                <td>{formatDate(account.created_at)}</td>
+                <td>
+                  <StatusBadge
+                    variant={account.is_active ? 'active' : 'inactive'}
+                    label={account.is_active ? 'Active' : 'Deactivated'}
+                  />
+                </td>
+                <td className="text-right">
+                  <SecondaryButton
+                    size="sm"
+                    disabled={isSelf}
+                    title={isSelf ? 'You cannot deactivate your own account' : ''}
+                    onClick={() => handleToggleUser(account)}
+                  >
+                    {account.is_active ? 'Deactivate' : 'Activate'}
+                  </SecondaryButton>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {users.map((account) => {
-                const isSelf = account.id === currentUser.id;
-                return (
-                  <tr key={account.id}>
-                    <td><strong>{account.name}</strong></td>
-                    <td>{account.email}</td>
-                    <td>
-                      <StatusBadge
-                        variant={account.role === 'admin' ? 'admin' : 'user'}
-                        label={account.role}
-                      />
-                    </td>
-                    <td>{formatDate(account.created_at)}</td>
-                    <td>
-                      <StatusBadge
-                        variant={account.is_active ? 'active' : 'inactive'}
-                        label={account.is_active ? 'Active' : 'Deactivated'}
-                      />
-                    </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        className="btn-secondary btn-sm"
-                        disabled={isSelf}
-                        title={isSelf ? 'You cannot deactivate your own account' : ''}
-                        onClick={() => handleToggleUser(account)}
-                      >
-                        {account.is_active ? 'Deactivate' : 'Activate'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+            );
+          })}
+        </DataTable>
       </section>
     </div>
   );

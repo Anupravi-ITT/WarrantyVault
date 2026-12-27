@@ -19,7 +19,7 @@ WarrantyVault is a full-stack web application for centralizing purchased product
 
 ## Tech Stack
 
-- **Frontend**: React 19, Vite, CSS3
+- **Frontend**: React 19, Vite, Lucide Icons (`lucide-react`), CSS3
 - **Backend**: PHP 8+ (custom MVC/Service architecture, PDO, native zero-dependency PDF 1.4 generator)
 - **Database**: MySQL 8.0+
 
@@ -46,8 +46,8 @@ WarrantyVault/
 └── frontend/
     ├── src/
     │   ├── api/              # Fetch API modules
-    │   ├── components/       # Reusable modals, sections, Navbar, StatusBadge
-    │   ├── context/          # AuthContext
+    │   ├── components/       # AppLayout, Sidebar, Topbar, reusable UI components & modals
+    │   ├── context/          # AuthContext & useAuth hook
     │   ├── pages/            # Dashboard, Products, ProductDetail, Reminders, CostAnalysis, Admin
     │   └── utils/            # Currency (Rs.), date, and status formatters
     └── vite.config.js        # Proxies /api/* to http://127.0.0.1:8000
@@ -120,6 +120,8 @@ php backend/database/seeds/seed_demo.php
 ```
 
 ### 5. Install Frontend Dependencies
+
+Installs React, Vite, and `lucide-react` icons defined in `frontend/package.json`:
 
 ```bash
 cd frontend
