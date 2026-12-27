@@ -1,6 +1,10 @@
+import { AlertCircle, Upload, X } from 'lucide-react';
 import { useState } from 'react';
 import { uploadProductDocument } from '../api/documents';
 import { formatFileSize } from '../utils/formatters';
+import FormField from './FormField';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 
 const DOCUMENT_TYPES = [
   { value: 'invoice', label: 'Purchase Invoice' },
@@ -50,25 +54,30 @@ export default function DocumentUploadModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-card">
+      <div className="modal-card modal-card-sm">
         <div className="modal-header">
           <div>
             <h2>Upload Document</h2>
             <p className="muted">
-              Attach purchase invoices, warranty certificates, or service receipts (PDF, JPG, PNG, WEBP up to 5 MB).
+              PDF, JPG, PNG, or WEBP up to 5 MB.
             </p>
           </div>
-          <button type="button" className="btn-secondary btn-sm" onClick={onClose}>
-            Close
-          </button>
+          <SecondaryButton size="sm" className="btn-icon" onClick={onClose} aria-label="Close">
+            <X size={15} />
+          </SecondaryButton>
         </div>
 
-        {error && <div className="alert-error">{error}</div>}
+        {error && (
+          <div className="alert-error" role="alert" style={{ marginBottom: '14px' }}>
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="stack">
-          <label className="field">
-            <span>Document Type *</span>
+          <FormField label="Document Type" required>
             <select
+              className="form-control"
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value)}
             >
@@ -78,12 +87,12 @@ export default function DocumentUploadModal({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
 
           {documentType === 'warranty_certificate' && warranties.length > 0 && (
-            <label className="field">
-              <span>Link to Warranty (optional)</span>
+            <FormField label="Link to Warranty (optional)">
               <select
+                className="form-control"
                 value={warrantyId}
                 onChange={(e) => setWarrantyId(e.target.value)}
               >
@@ -94,13 +103,22 @@ export default function DocumentUploadModal({
                   </option>
                 ))}
               </select>
-            </label>
+            </FormField>
           )}
 
-          <label className="field">
-            <span>Select File *</span>
+          <FormField
+            label="Select File"
+            required
+            hint={
+              selectedFile
+                ? `Selected: ${selectedFile.name} (${formatFileSize(selectedFile.size)})`
+                : ''
+            }
+          >
             <input
               type="file"
+              className="form-control"
+              style={{ paddingTop: '7px' }}
               accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
               onChange={(e) => {
                 setSelectedFile(e.target.files?.[0] || null);
@@ -108,20 +126,14 @@ export default function DocumentUploadModal({
               }}
               required
             />
-            {selectedFile && (
-              <span className="muted table-subtext">
-                Selected: {selectedFile.name} ({formatFileSize(selectedFile.size)})
-              </span>
-            )}
-          </label>
+          </FormField>
 
           <div className="modal-actions">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={submitting}>
+            <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={submitting}>
+              <Upload size={14} />
               {submitting ? 'Uploading...' : 'Upload Document'}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
       </div>

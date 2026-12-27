@@ -1,6 +1,10 @@
+import { AlertCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { createServiceRecord, updateServiceRecord } from '../api/services';
 import { getDocumentTypeLabel } from '../utils/formatters';
+import FormField from './FormField';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 
 function buildInitialState(initialRecord) {
   if (initialRecord) {
@@ -83,60 +87,55 @@ export default function ServiceRecordFormModal({
               Record maintenance details, provider, cost, and link an uploaded service receipt if available.
             </p>
           </div>
-          <button type="button" className="btn-secondary btn-sm" onClick={onClose}>
-            Close
-          </button>
+          <SecondaryButton size="sm" className="btn-icon" onClick={onClose} aria-label="Close">
+            <X size={15} />
+          </SecondaryButton>
         </div>
 
-        {generalError && <div className="alert-error">{generalError}</div>}
+        {generalError && (
+          <div className="alert-error" role="alert" style={{ marginBottom: '14px' }}>
+            <AlertCircle size={16} />
+            <span>{generalError}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form-grid">
-          <label className="field">
-            <span>Service Date *</span>
+          <FormField label="Service Date" required error={fieldErrors.service_date}>
             <input
               type="date"
-              className={fieldErrors.service_date ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.service_date ? 'input-error' : ''}`}
               value={form.service_date}
               onChange={(e) => updateField('service_date', e.target.value)}
               required
             />
-            {fieldErrors.service_date && (
-              <span className="field-error">{fieldErrors.service_date}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Service Provider *</span>
+          <FormField label="Service Provider" required error={fieldErrors.provider}>
             <input
               type="text"
-              className={fieldErrors.provider ? 'input-error' : ''}
-              placeholder="e.g. Apple Authorized Service, Local Repair Shop"
+              className={`form-control ${fieldErrors.provider ? 'input-error' : ''}`}
+              placeholder="e.g. Authorized Service Center"
               value={form.provider}
               onChange={(e) => updateField('provider', e.target.value)}
               required
             />
-            {fieldErrors.provider && (
-              <span className="field-error">{fieldErrors.provider}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Cost (Rs.) *</span>
+          <FormField label="Cost (Rs.)" required error={fieldErrors.cost}>
             <input
               type="number"
               step="0.01"
               min="0"
-              className={fieldErrors.cost ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.cost ? 'input-error' : ''}`}
               value={form.cost}
               onChange={(e) => updateField('cost', e.target.value)}
               required
             />
-            {fieldErrors.cost && <span className="field-error">{fieldErrors.cost}</span>}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Attach Uploaded Receipt (optional)</span>
+          <FormField label="Attach Uploaded Receipt">
             <select
+              className="form-control"
               value={form.document_id}
               onChange={(e) => updateField('document_id', e.target.value)}
             >
@@ -147,45 +146,45 @@ export default function ServiceRecordFormModal({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
 
-          <label className="field form-span-2">
-            <span>Issue / Symptom *</span>
+          <FormField
+            label="Issue / Symptom"
+            required
+            error={fieldErrors.issue_description}
+            className="form-span-2"
+          >
             <textarea
               rows={2}
-              className={fieldErrors.issue_description ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.issue_description ? 'input-error' : ''}`}
               placeholder="Describe the problem or routine maintenance reason..."
               value={form.issue_description}
               onChange={(e) => updateField('issue_description', e.target.value)}
               required
             />
-            {fieldErrors.issue_description && (
-              <span className="field-error">{fieldErrors.issue_description}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field form-span-2">
-            <span>Work Performed / Resolution *</span>
+          <FormField
+            label="Work Performed / Resolution"
+            required
+            error={fieldErrors.work_performed}
+            className="form-span-2"
+          >
             <textarea
               rows={3}
-              className={fieldErrors.work_performed ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.work_performed ? 'input-error' : ''}`}
               placeholder="Describe parts replaced, diagnostics, or resolution..."
               value={form.work_performed}
               onChange={(e) => updateField('work_performed', e.target.value)}
               required
             />
-            {fieldErrors.work_performed && (
-              <span className="field-error">{fieldErrors.work_performed}</span>
-            )}
-          </label>
+          </FormField>
 
           <div className="modal-actions form-span-2">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={submitting}>
+            <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={submitting}>
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Service Record'}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
       </div>

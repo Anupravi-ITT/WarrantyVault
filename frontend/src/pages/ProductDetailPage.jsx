@@ -1,3 +1,16 @@
+import {
+  AlertCircle,
+  Archive,
+  BarChart3,
+  CheckCircle2,
+  Download,
+  FileText,
+  Pencil,
+  RotateCcw,
+  ShieldCheck,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchActiveCategories } from '../api/categories';
 import { deleteDocument, fetchProductDocuments } from '../api/documents';
@@ -8,12 +21,17 @@ import {
   fetchProductServiceRecords,
 } from '../api/services';
 import { deleteWarranty, fetchProductWarranties } from '../api/warranties';
+import ConfirmationModal from '../components/ConfirmationModal';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
 import DocumentsSection from '../components/DocumentsSection';
 import DocumentUploadModal from '../components/DocumentUploadModal';
+import LoadingState from '../components/LoadingState';
+import PageHeader from '../components/PageHeader';
 import ProductFormModal from '../components/ProductFormModal';
+import SecondaryButton from '../components/SecondaryButton';
 import ServiceRecordFormModal from '../components/ServiceRecordFormModal';
 import ServiceRecordsSection from '../components/ServiceRecordsSection';
+import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
 import WarrantiesSection from '../components/WarrantiesSection';
 import WarrantyFormModal from '../components/WarrantyFormModal';
@@ -34,6 +52,7 @@ export default function ProductDetailPage({ productId, onBack }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [activeTab, setActiveTab] = useState('warranties');
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [warrantyModalOpen, setWarrantyModalOpen] = useState(false);
@@ -42,6 +61,9 @@ export default function ProductDetailPage({ productId, onBack }) {
   const [previewDocument, setPreviewDocument] = useState(null);
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [editingServiceRecord, setEditingServiceRecord] = useState(null);
+
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const refreshProductAndWarranties = useCallback(async () => {
     const [productRes, warrantiesRes] = await Promise.all([
@@ -125,43 +147,11 @@ export default function ProductDetailPage({ productId, onBack }) {
     }
   }
 
-  async function handleDeleteWarranty(warranty) {
-    if (!window.confirm(`Delete "${warranty.warranty_type}" from ${warranty.provider}?`)) {
-      return;
-    }
-
-    setError('');
-    setFeedback('');
-    try {
-      await deleteWarranty(warranty.id);
-      setFeedback('Warranty record deleted.');
-      await refreshProductAndWarranties();
-    } catch (err) {
-      setError(err.message || 'Unable to delete warranty record.');
-    }
-  }
-
   function handleDocumentUploaded(uploadedDoc) {
     setUploadModalOpen(false);
     setError('');
     setDocuments((prev) => [uploadedDoc, ...prev]);
     setFeedback(`"${uploadedDoc.original_filename}" uploaded.`);
-  }
-
-  async function handleDeleteDocument(document) {
-    if (!window.confirm(`Delete document "${document.original_filename}"?`)) {
-      return;
-    }
-
-    setError('');
-    setFeedback('');
-    try {
-      await deleteDocument(document.id);
-      setDocuments((prev) => prev.filter((item) => item.id !== document.id));
-      setFeedback(`"${document.original_filename}" deleted.`);
-    } catch (err) {
-      setError(err.message || 'Unable to delete document.');
-    }
   }
 
   async function handleServiceSaved(_savedRecord, isEditing) {
@@ -177,98 +167,117 @@ export default function ProductDetailPage({ productId, onBack }) {
     }
   }
 
-  async function handleDeleteServiceRecord(record) {
-    if (!window.confirm(`Delete service record from "${record.provider}" on ${record.service_date}?`)) {
-      return;
-    }
-
+  async function confirmDeletion() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     setError('');
     setFeedback('');
+
     try {
-      await deleteServiceRecord(record.id);
-      setFeedback('Service record deleted.');
-      await refreshServiceHistory();
+      if (pendingDelete.kind === 'warranty') {
+        await deleteWarranty(pendingDelete.item.id);
+        setFeedback('Warranty record deleted.');
+        await refreshProductAndWarranties();
+      } else if (pendingDelete.kind === 'document') {
+        await deleteDocument(pendingDelete.item.id);
+        setDocuments((prev) => prev.filter((doc) => doc.id !== pendingDelete.item.id));
+        setFeedback(`"${pendingDelete.item.original_filename}" deleted.`);
+      } else if (pendingDelete.kind === 'service') {
+        await deleteServiceRecord(pendingDelete.item.id);
+        setFeedback('Service record deleted.');
+        await refreshServiceHistory();
+      }
+      setPendingDelete(null);
     } catch (err) {
-      setError(err.message || 'Unable to delete service record.');
+      setError(err.message || 'Unable to delete item.');
+    } finally {
+      setDeleting(false);
     }
   }
 
   if (loading) {
-    return (
-      <div className="card">
-        <p className="muted">Loading product details...</p>
-      </div>
-    );
+    return <LoadingState message="Loading product details..." />;
   }
 
   if (error && !product) {
     return (
       <div className="page-stack">
-        <button type="button" className="btn-secondary" onClick={onBack}>
-          &larr; Back to Products
-        </button>
-        <div className="alert-error">{error}</div>
+        <PageHeader title="Product Not Found" onBack={onBack} backLabel="Back to Products" />
+        <div className="alert-error" role="alert">
+          <AlertCircle size={16} />
+          <span>{error}</span>
+        </div>
       </div>
     );
   }
 
+  const tabs = [
+    { id: 'warranties', label: `Warranties (${warranties.length})`, icon: ShieldCheck },
+    { id: 'service', label: `Service History (${serviceRecords.length})`, icon: Wrench },
+    { id: 'documents', label: `Documents (${documents.length})`, icon: FileText },
+    { id: 'cost', label: 'Cost Summary', icon: BarChart3 },
+  ];
+
+  const effectiveSummary = costSummary || {
+    purchase_price: product.purchase_price,
+    total_service_cost: 0,
+    total_ownership_cost: product.purchase_price,
+    total_repairs: 0,
+  };
+
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div className="detail-title-group">
-          <button type="button" className="btn-secondary btn-sm" onClick={onBack}>
-            &larr; Back
-          </button>
-          <div>
-            <div className="title-row">
-              <h1>{product.name}</h1>
-              <StatusBadge
-                variant={product.warranty_status}
-                label={getWarrantyStatusLabel(product.warranty_status)}
-              />
-              {product.is_archived && (
-                <StatusBadge variant="inactive" label="Archived" />
-              )}
-            </div>
-            <p className="muted">
-              {product.brand}
-              {product.model ? ` · ${product.model}` : ''} · {product.category_name} ·{' '}
-              {formatDaysRemaining(product.warranty_status, product.warranty_days_remaining)}
-            </p>
-          </div>
-        </div>
+      <PageHeader
+        title={product.name}
+        subtitle={`${product.brand}${product.model ? ` · ${product.model}` : ''} · ${product.category_name} · ${formatDaysRemaining(
+          product.warranty_status,
+          product.warranty_days_remaining
+        )}`}
+        onBack={onBack}
+        badge={
+          <>
+            <StatusBadge
+              variant={product.warranty_status}
+              label={getWarrantyStatusLabel(product.warranty_status)}
+            />
+            {product.is_archived && <StatusBadge variant="inactive" label="Archived" />}
+          </>
+        }
+        actions={
+          <>
+            <a href={getClaimPackPdfUrl(product.id)} className="btn btn-md btn-primary">
+              <Download size={15} />
+              Download Claim Pack (PDF)
+            </a>
+            <SecondaryButton onClick={() => setEditModalOpen(true)}>
+              <Pencil size={14} />
+              Edit Product
+            </SecondaryButton>
+            <SecondaryButton onClick={handleArchiveToggle}>
+              {product.is_archived ? <RotateCcw size={14} /> : <Archive size={14} />}
+              {product.is_archived ? 'Restore' : 'Archive'}
+            </SecondaryButton>
+          </>
+        }
+      />
 
-        <div className="actions-cell">
-          <a
-            href={getClaimPackPdfUrl(product.id)}
-            className="btn-primary btn-link"
-          >
-            Download Claim Pack (PDF)
-          </a>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setEditModalOpen(true)}
-          >
-            Edit Product
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleArchiveToggle}
-          >
-            {product.is_archived ? 'Restore Product' : 'Archive Product'}
-          </button>
+      {error && (
+        <div className="alert-error" role="alert">
+          <AlertCircle size={16} />
+          <span>{error}</span>
         </div>
-      </div>
-
-      {error && <div className="alert-error">{error}</div>}
-      {feedback && <div className="alert-success">{feedback}</div>}
+      )}
+      {feedback && (
+        <div className="alert-success" role="status">
+          <CheckCircle2 size={16} />
+          <span>{feedback}</span>
+        </div>
+      )}
 
       <section className="card">
         <div className="section-header">
           <div>
-            <h2>Purchase &amp; Identification Details</h2>
+            <h2 className="section-heading">Purchase &amp; Identification Details</h2>
           </div>
         </div>
 
@@ -308,41 +317,122 @@ export default function ProductDetailPage({ productId, onBack }) {
         </div>
       </section>
 
-      <WarrantiesSection
-        warranties={warranties}
-        onAdd={() => {
-          setEditingWarranty(null);
-          setWarrantyModalOpen(true);
-        }}
-        onEdit={(warranty) => {
-          setEditingWarranty(warranty);
-          setWarrantyModalOpen(true);
-        }}
-        onDelete={handleDeleteWarranty}
-      />
+      <section className="card">
+        <div className="detail-tabs" role="tablist" aria-label="Product sections">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className={`detail-tab ${activeTab === tab.id ? 'detail-tab-active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <Icon size={15} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      <ServiceRecordsSection
-        records={serviceRecords}
-        summary={costSummary}
-        documents={documents}
-        onAdd={() => {
-          setEditingServiceRecord(null);
-          setServiceModalOpen(true);
-        }}
-        onEdit={(record) => {
-          setEditingServiceRecord(record);
-          setServiceModalOpen(true);
-        }}
-        onDelete={handleDeleteServiceRecord}
-        onPreviewDocument={setPreviewDocument}
-      />
+        {activeTab === 'warranties' && (
+          <WarrantiesSection
+            warranties={warranties}
+            onAdd={() => {
+              setEditingWarranty(null);
+              setWarrantyModalOpen(true);
+            }}
+            onEdit={(warranty) => {
+              setEditingWarranty(warranty);
+              setWarrantyModalOpen(true);
+            }}
+            onDelete={(warranty) =>
+              setPendingDelete({
+                kind: 'warranty',
+                item: warranty,
+                title: 'Delete Warranty Record',
+                message: `Delete "${warranty.warranty_type}" from ${warranty.provider}? This action cannot be undone.`,
+              })
+            }
+          />
+        )}
 
-      <DocumentsSection
-        documents={documents}
-        onUploadClick={() => setUploadModalOpen(true)}
-        onPreview={setPreviewDocument}
-        onDelete={handleDeleteDocument}
-      />
+        {activeTab === 'service' && (
+          <ServiceRecordsSection
+            records={serviceRecords}
+            summary={costSummary}
+            documents={documents}
+            onAdd={() => {
+              setEditingServiceRecord(null);
+              setServiceModalOpen(true);
+            }}
+            onEdit={(record) => {
+              setEditingServiceRecord(record);
+              setServiceModalOpen(true);
+            }}
+            onDelete={(record) =>
+              setPendingDelete({
+                kind: 'service',
+                item: record,
+                title: 'Delete Service Record',
+                message: `Delete service record from "${record.provider}" on ${record.service_date}?`,
+              })
+            }
+            onPreviewDocument={setPreviewDocument}
+          />
+        )}
+
+        {activeTab === 'documents' && (
+          <DocumentsSection
+            documents={documents}
+            onUploadClick={() => setUploadModalOpen(true)}
+            onPreview={setPreviewDocument}
+            onDelete={(doc) =>
+              setPendingDelete({
+                kind: 'document',
+                item: doc,
+                title: 'Delete Document',
+                message: `Delete "${doc.original_filename}"? This file will be permanently removed.`,
+              })
+            }
+          />
+        )}
+
+        {activeTab === 'cost' && (
+          <div>
+            <div className="section-header">
+              <div>
+                <h2 className="section-heading">Ownership Cost Summary</h2>
+                <p className="muted">
+                  Combined purchase price and logged service expenses for this product.
+                </p>
+              </div>
+            </div>
+            <div className="kpi-grid">
+              <StatCard
+                icon={<Wallet size={19} />}
+                label="Purchase Cost"
+                value={formatCurrency(effectiveSummary.purchase_price)}
+                tone="indigo"
+              />
+              <StatCard
+                icon={<Wrench size={19} />}
+                label={`Repair Cost (${effectiveSummary.total_repairs})`}
+                value={formatCurrency(effectiveSummary.total_service_cost)}
+                tone={effectiveSummary.total_service_cost > 0 ? 'warning' : 'success'}
+              />
+              <StatCard
+                icon={<BarChart3 size={19} />}
+                label="Total Ownership Cost"
+                value={formatCurrency(effectiveSummary.total_ownership_cost)}
+                tone="indigo"
+              />
+            </div>
+          </div>
+        )}
+      </section>
 
       {editModalOpen && (
         <ProductFormModal
@@ -397,6 +487,17 @@ export default function ProductDetailPage({ productId, onBack }) {
         <DocumentPreviewModal
           document={previewDocument}
           onClose={() => setPreviewDocument(null)}
+        />
+      )}
+
+      {pendingDelete && (
+        <ConfirmationModal
+          title={pendingDelete.title}
+          message={pendingDelete.message}
+          confirmLabel="Delete"
+          confirming={deleting}
+          onConfirm={confirmDeletion}
+          onCancel={() => setPendingDelete(null)}
         />
       )}
     </div>

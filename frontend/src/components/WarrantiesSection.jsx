@@ -1,8 +1,12 @@
+import { Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   formatDate,
   formatDaysRemaining,
   getWarrantyStatusLabel,
 } from '../utils/formatters';
+import EmptyState from './EmptyState';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 import StatusBadge from './StatusBadge';
 
 export default function WarrantiesSection({
@@ -12,33 +16,39 @@ export default function WarrantiesSection({
   onDelete,
 }) {
   return (
-    <section className="card">
+    <div>
       <div className="section-header">
         <div>
-          <h2>Warranties &amp; Coverage</h2>
+          <h2 className="section-heading">Warranties &amp; Coverage</h2>
           <p className="muted">
             Track manufacturer, extended, and store warranty coverage with automatic expiry monitoring.
           </p>
         </div>
-        <button type="button" className="btn-primary btn-sm" onClick={onAdd}>
-          + Add Warranty
-        </button>
+        <PrimaryButton size="sm" onClick={onAdd}>
+          <Plus size={14} />
+          Add Warranty
+        </PrimaryButton>
       </div>
 
       {warranties.length === 0 ? (
-        <div className="empty-state">
-          <h3>No warranties added yet</h3>
-          <p className="muted">
-            Click <strong>+ Add Warranty</strong> to record coverage terms and track expiry dates.
-          </p>
-        </div>
+        <EmptyState
+          icon={<ShieldCheck size={18} />}
+          title="No warranties added yet"
+          description="Record warranty coverage terms and dates to monitor expiry."
+          action={
+            <PrimaryButton size="sm" onClick={onAdd}>
+              <Plus size={14} />
+              Add Warranty
+            </PrimaryButton>
+          }
+        />
       ) : (
-        <div className="warranty-list">
+        <div className="item-list">
           {warranties.map((warranty) => (
-            <article key={warranty.id} className="warranty-card">
-              <div className="warranty-card-main">
+            <article key={warranty.id} className="list-card">
+              <div className="list-card-main">
                 <div className="title-row">
-                  <h3>{warranty.warranty_type}</h3>
+                  <h3 className="card-title-sm">{warranty.warranty_type}</h3>
                   <StatusBadge
                     variant={warranty.status}
                     label={getWarrantyStatusLabel(warranty.status)}
@@ -50,30 +60,35 @@ export default function WarrantiesSection({
                   {formatDaysRemaining(warranty.status, warranty.days_remaining)})
                 </p>
                 {warranty.coverage_description && (
-                  <p className="warranty-coverage">{warranty.coverage_description}</p>
+                  <p className="card-body-text">{warranty.coverage_description}</p>
                 )}
               </div>
 
               <div className="actions-cell">
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
+                <SecondaryButton
+                  size="sm"
+                  className="btn-icon"
+                  title="Edit Warranty"
+                  aria-label={`Edit ${warranty.warranty_type}`}
                   onClick={() => onEdit(warranty)}
                 >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="btn-danger-outline btn-sm"
+                  <Pencil size={14} />
+                </SecondaryButton>
+                <SecondaryButton
+                  size="sm"
+                  variant="danger-outline"
+                  className="btn-icon"
+                  title="Delete Warranty"
+                  aria-label={`Delete ${warranty.warranty_type}`}
                   onClick={() => onDelete(warranty)}
                 >
-                  Delete
-                </button>
+                  <Trash2 size={14} />
+                </SecondaryButton>
               </div>
             </article>
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }

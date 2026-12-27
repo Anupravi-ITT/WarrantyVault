@@ -1,9 +1,11 @@
+import { Download, X } from 'lucide-react';
 import { getDocumentFileUrl } from '../api/documents';
 import {
   formatDate,
   formatFileSize,
   getDocumentTypeLabel,
 } from '../utils/formatters';
+import SecondaryButton from './SecondaryButton';
 
 export default function DocumentPreviewModal({ document, onClose }) {
   const previewUrl = getDocumentFileUrl(document.id, false);
@@ -21,17 +23,18 @@ export default function DocumentPreviewModal({ document, onClose }) {
               {getDocumentTypeLabel(document.document_type)} · {formatFileSize(document.file_size)} · Uploaded {formatDate(document.uploaded_at)}
             </p>
           </div>
-          <div className="actions-cell">
+          <div className="actions-row">
             <a
               href={downloadUrl}
-              className="btn-secondary btn-sm btn-link"
+              className="btn btn-sm btn-secondary"
               download={document.original_filename}
             >
+              <Download size={14} />
               Download
             </a>
-            <button type="button" className="btn-secondary btn-sm" onClick={onClose}>
-              Close
-            </button>
+            <SecondaryButton size="sm" className="btn-icon" onClick={onClose} aria-label="Close">
+              <X size={15} />
+            </SecondaryButton>
           </div>
         </div>
 
@@ -49,11 +52,9 @@ export default function DocumentPreviewModal({ document, onClose }) {
               className="preview-image"
             />
           ) : (
-            <div className="empty-state">
-              <p className="muted">
-                Inline preview is unavailable for this file type. Use the Download button above to open it.
-              </p>
-            </div>
+            <p className="muted">
+              Inline preview is unavailable for this file type. Use the Download button above to open it.
+            </p>
           )}
         </div>
       </div>

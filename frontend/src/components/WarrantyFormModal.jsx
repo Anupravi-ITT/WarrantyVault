@@ -1,5 +1,9 @@
+import { AlertCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { createWarranty, updateWarranty } from '../api/warranties';
+import FormField from './FormField';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 
 const WARRANTY_TYPES = [
   'Manufacturer Warranty',
@@ -84,18 +88,22 @@ export default function WarrantyFormModal({
                 : 'Attach manufacturer, extended, or store warranty coverage to this product.'}
             </p>
           </div>
-          <button type="button" className="btn-secondary btn-sm" onClick={onClose}>
-            Close
-          </button>
+          <SecondaryButton size="sm" className="btn-icon" onClick={onClose} aria-label="Close">
+            <X size={15} />
+          </SecondaryButton>
         </div>
 
-        {generalError && <div className="alert-error">{generalError}</div>}
+        {generalError && (
+          <div className="alert-error" role="alert" style={{ marginBottom: '14px' }}>
+            <AlertCircle size={16} />
+            <span>{generalError}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form-grid">
-          <label className="field">
-            <span>Warranty Type *</span>
+          <FormField label="Warranty Type" required error={fieldErrors.warranty_type}>
             <select
-              className={fieldErrors.warranty_type ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.warranty_type ? 'input-error' : ''}`}
               value={form.warranty_type}
               onChange={(e) => updateField('warranty_type', e.target.value)}
               required
@@ -106,71 +114,54 @@ export default function WarrantyFormModal({
                 </option>
               ))}
             </select>
-            {fieldErrors.warranty_type && (
-              <span className="field-error">{fieldErrors.warranty_type}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Provider *</span>
+          <FormField label="Provider" required error={fieldErrors.provider}>
             <input
               type="text"
-              className={fieldErrors.provider ? 'input-error' : ''}
-              placeholder="e.g. AppleCare+, Samsung, Best Buy"
+              className={`form-control ${fieldErrors.provider ? 'input-error' : ''}`}
+              placeholder="e.g. AppleCare+, Samsung, Croma"
               value={form.provider}
               onChange={(e) => updateField('provider', e.target.value)}
               required
             />
-            {fieldErrors.provider && (
-              <span className="field-error">{fieldErrors.provider}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Start Date *</span>
+          <FormField label="Start Date" required error={fieldErrors.start_date}>
             <input
               type="date"
-              className={fieldErrors.start_date ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.start_date ? 'input-error' : ''}`}
               value={form.start_date}
               onChange={(e) => updateField('start_date', e.target.value)}
               required
             />
-            {fieldErrors.start_date && (
-              <span className="field-error">{fieldErrors.start_date}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Expiry Date *</span>
+          <FormField label="Expiry Date" required error={fieldErrors.expiry_date}>
             <input
               type="date"
-              className={fieldErrors.expiry_date ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.expiry_date ? 'input-error' : ''}`}
               value={form.expiry_date}
               onChange={(e) => updateField('expiry_date', e.target.value)}
               required
             />
-            {fieldErrors.expiry_date && (
-              <span className="field-error">{fieldErrors.expiry_date}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field form-span-2">
-            <span>Coverage Description</span>
+          <FormField label="Coverage Description" className="form-span-2">
             <textarea
               rows={3}
+              className="form-control"
               placeholder="e.g. Parts, labor, hardware defects, accidental damage..."
               value={form.coverage_description}
               onChange={(e) => updateField('coverage_description', e.target.value)}
             />
-          </label>
+          </FormField>
 
           <div className="modal-actions form-span-2">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={submitting}>
+            <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={submitting}>
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Warranty'}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
       </div>

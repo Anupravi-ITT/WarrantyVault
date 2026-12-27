@@ -1,5 +1,9 @@
+import { AlertCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { createProduct, updateProduct } from '../api/products';
+import FormField from './FormField';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 
 const EMPTY_FORM = {
   name: '',
@@ -92,54 +96,54 @@ export default function ProductFormModal({
                 : 'Record a purchased product to track warranties and service history.'}
             </p>
           </div>
-          <button type="button" className="btn-secondary btn-sm" onClick={onClose}>
-            Close
-          </button>
+          <SecondaryButton size="sm" className="btn-icon" onClick={onClose} aria-label="Close">
+            <X size={15} />
+          </SecondaryButton>
         </div>
 
-        {generalError && <div className="alert-error">{generalError}</div>}
+        {generalError && (
+          <div className="alert-error" role="alert" style={{ marginBottom: '14px' }}>
+            <AlertCircle size={16} />
+            <span>{generalError}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form-grid">
-          <label className="field">
-            <span>Product Name *</span>
+          <FormField label="Product Name" required error={fieldErrors.name}>
             <input
               type="text"
-              className={fieldErrors.name ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.name ? 'input-error' : ''}`}
               placeholder="e.g. MacBook Pro 14"
               value={form.name}
               onChange={(e) => updateField('name', e.target.value)}
               required
             />
-            {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Brand *</span>
+          <FormField label="Brand" required error={fieldErrors.brand}>
             <input
               type="text"
-              className={fieldErrors.brand ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.brand ? 'input-error' : ''}`}
               placeholder="e.g. Apple"
               value={form.brand}
               onChange={(e) => updateField('brand', e.target.value)}
               required
             />
-            {fieldErrors.brand && <span className="field-error">{fieldErrors.brand}</span>}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Model</span>
+          <FormField label="Model">
             <input
               type="text"
+              className="form-control"
               placeholder="e.g. M3 Pro (optional)"
               value={form.model}
               onChange={(e) => updateField('model', e.target.value)}
             />
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Category *</span>
+          <FormField label="Category" required error={fieldErrors.category_id}>
             <select
-              className={fieldErrors.category_id ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.category_id ? 'input-error' : ''}`}
               value={form.category_id}
               onChange={(e) => updateField('category_id', e.target.value)}
               required
@@ -151,69 +155,56 @@ export default function ProductFormModal({
                 </option>
               ))}
             </select>
-            {fieldErrors.category_id && (
-              <span className="field-error">{fieldErrors.category_id}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Serial Number</span>
+          <FormField label="Serial Number">
             <input
               type="text"
+              className="form-control"
               placeholder="Optional"
               value={form.serial_number}
               onChange={(e) => updateField('serial_number', e.target.value)}
             />
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Seller / Store</span>
+          <FormField label="Seller / Store">
             <input
               type="text"
-              placeholder="e.g. Amazon, Best Buy"
+              className="form-control"
+              placeholder="e.g. Amazon, Croma"
               value={form.seller}
               onChange={(e) => updateField('seller', e.target.value)}
             />
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Purchase Date *</span>
+          <FormField label="Purchase Date" required error={fieldErrors.purchase_date}>
             <input
               type="date"
-              className={fieldErrors.purchase_date ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.purchase_date ? 'input-error' : ''}`}
               value={form.purchase_date}
               onChange={(e) => updateField('purchase_date', e.target.value)}
               required
             />
-            {fieldErrors.purchase_date && (
-              <span className="field-error">{fieldErrors.purchase_date}</span>
-            )}
-          </label>
+          </FormField>
 
-          <label className="field">
-            <span>Purchase Price (Rs.) *</span>
+          <FormField label="Purchase Price (Rs.)" required error={fieldErrors.purchase_price}>
             <input
               type="number"
               step="0.01"
               min="0"
-              className={fieldErrors.purchase_price ? 'input-error' : ''}
+              className={`form-control ${fieldErrors.purchase_price ? 'input-error' : ''}`}
               placeholder="0.00"
               value={form.purchase_price}
               onChange={(e) => updateField('purchase_price', e.target.value)}
               required
             />
-            {fieldErrors.purchase_price && (
-              <span className="field-error">{fieldErrors.purchase_price}</span>
-            )}
-          </label>
+          </FormField>
 
           <div className="modal-actions form-span-2">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={submitting}>
+            <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={submitting}>
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Product'}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
       </div>

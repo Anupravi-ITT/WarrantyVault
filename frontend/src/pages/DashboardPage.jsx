@@ -1,7 +1,25 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  Package,
+  Plus,
+  ShieldCheck,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { fetchDashboardSummary } from '../api/dashboard';
+import EmptyState from '../components/EmptyState';
+import LoadingState from '../components/LoadingState';
+import PageHeader from '../components/PageHeader';
+import PrimaryButton from '../components/PrimaryButton';
+import SecondaryButton from '../components/SecondaryButton';
+import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import {
   formatCurrency,
   formatDate,
@@ -12,7 +30,9 @@ import {
 export default function DashboardPage({
   onOpenProducts,
   onOpenReminders,
+  onOpenCostAnalysis,
   onSelectProduct,
+  onAlertCountLoaded,
 }) {
   const { user } = useAuth();
   const [summary, setSummary] = useState(null);
@@ -24,7 +44,11 @@ export default function DashboardPage({
 
     fetchDashboardSummary()
       .then((data) => {
-        if (active) setSummary(data);
+        if (!active) return;
+        setSummary(data);
+        const totalAlerts =
+          (data?.metrics?.due_this_week_count || 0) + (data?.metrics?.overdue_count || 0);
+        onAlertCountLoaded?.(totalAlerts);
       })
       .catch((err) => {
         if (active) setError(err.message || 'Failed to load dashboard.');
@@ -36,14 +60,10 @@ export default function DashboardPage({
     return () => {
       active = false;
     };
-  }, []);
+  }, [onAlertCountLoaded]);
 
   if (loading) {
-    return (
-      <div className="card">
-        <p className="muted">Loading your WarrantyVault dashboard...</p>
-      </div>
-    );
+    return <LoadingState message="Loading your WarrantyVault dashboard..." />;
   }
 
   const metrics = summary?.metrics || {
@@ -56,89 +76,108 @@ export default function DashboardPage({
     overdue_count: 0,
   };
 
-  const kpiCards = [
-    { label: 'Total Products', value: metrics.total_products },
-    { label: 'Purchase Value', value: formatCurrency(metrics.total_purchase_value) },
-    { label: 'Active Warranties', value: metrics.active_warranties },
-    { label: 'Expiring Soon', value: metrics.expiring_soon_warranties },
-    { label: 'Expired Warranties', value: metrics.expired_warranties },
-  ];
-
   const upcomingExpiries = summary?.upcoming_expiries || [];
   const recentRepairs = summary?.recent_repairs || [];
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h1>Welcome back, {user.name}</h1>
-          <p className="muted">
-            Quick overview of your registered products, warranty coverage, and recent repairs.
-          </p>
-        </div>
-
-        <div className="actions-cell">
-          <button type="button" className="btn-primary" onClick={onOpenProducts}>
+      <PageHeader
+        title={`Welcome back, ${user.name}`}
+        subtitle="Quick overview of your registered products, warranty coverage, and recent repairs."
+        actions={
+          <PrimaryButton onClick={onOpenProducts}>
+            <Plus size={15} />
             Manage Products
-          </button>
-        </div>
-      </div>
+          </PrimaryButton>
+        }
+      />
 
-      {error && <div className="alert-error">{error}</div>}
+      {error && (
+        <div className="alert-error" role="alert">
+          <AlertCircle size={16} />
+          <span>{error}</span>
+        </div>
+      )}
 
       {(metrics.due_this_week_count > 0 || metrics.overdue_count > 0) && (
         <div className="reminder-banner">
-          <div>
-            <strong>Expiry Attention Needed:</strong>{' '}
-            {metrics.due_this_week_count} due this week · {metrics.overdue_count} overdue
+          <div className="reminder-banner-left">
+            <CalendarClock size={17} />
+            <span>
+              <strong>Expiry Attention Needed:</strong> {metrics.due_this_week_count} due this week ·{' '}
+              {metrics.overdue_count} overdue
+            </span>
           </div>
-          <button type="button" className="btn-secondary btn-sm" onClick={onOpenReminders}>
+          <SecondaryButton size="sm" onClick={onOpenReminders}>
             View Reminders
-          </button>
+            <ArrowRight size={13} />
+          </SecondaryButton>
         </div>
       )}
 
       <section className="kpi-grid">
-        {kpiCards.map((card) => (
-          <div key={card.label} className="kpi-card">
-            <span className="kpi-label">{card.label}</span>
-            <strong className="kpi-value">{card.value}</strong>
-          </div>
-        ))}
+        <StatCard
+          icon={<Package size={19} />}
+          label="Total Products"
+          value={metrics.total_products}
+          tone="indigo"
+        />
+        <StatCard
+          icon={<Wallet size={19} />}
+          label="Purchase Value"
+          value={formatCurrency(metrics.total_purchase_value)}
+          tone="indigo"
+        />
+        <StatCard
+          icon={<ShieldCheck size={19} />}
+          label="Active Warranties"
+          value={metrics.active_warranties}
+          tone="success"
+        />
+        <StatCard
+          icon={<CalendarClock size={19} />}
+          label="Expiring Soon"
+          value={metrics.expiring_soon_warranties}
+          tone="warning"
+        />
+        <StatCard
+          icon={<AlertTriangle size={19} />}
+          label="Expired Warranties"
+          value={metrics.expired_warranties}
+          tone="danger"
+        />
       </section>
 
       <div className="two-col-grid">
         <section className="card">
           <div className="section-header">
             <div>
-              <h2>Upcoming Expiries</h2>
+              <h2 className="section-heading">Upcoming Expiries</h2>
               <p className="muted">Warranties expiring within the next 30 days.</p>
             </div>
             <button type="button" className="link-btn" onClick={onOpenReminders}>
-              All Reminders &rarr;
+              See All
+              <ArrowRight size={14} />
             </button>
           </div>
 
           {upcomingExpiries.length === 0 ? (
-            <div className="empty-state">
-              <h3>No upcoming expiries</h3>
-              <p className="muted">
-                No warranties are expiring within the next 30 days.
-              </p>
-            </div>
+            <EmptyState
+              icon={<CheckCircle2 size={18} />}
+              title="No upcoming expiries"
+              description="No warranties are expiring within the next 30 days."
+            />
           ) : (
-            <div className="warranty-list">
+            <div className="item-list">
               {upcomingExpiries.map((item) => (
-                <article key={item.warranty_id} className="warranty-card">
-                  <div className="warranty-card-main">
+                <article
+                  key={item.warranty_id}
+                  className="list-card list-card-clickable"
+                  onClick={() => onSelectProduct(item.product_id)}
+                >
+                  <div className="list-card-main">
                     <div className="title-row">
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => onSelectProduct(item.product_id)}
-                      >
-                        {item.product_name}
-                      </button>
+                      <span className="card-title-sm">{item.product_name}</span>
                       <StatusBadge
                         variant={item.status}
                         label={getWarrantyStatusLabel(item.status)}
@@ -158,31 +197,32 @@ export default function DashboardPage({
         <section className="card">
           <div className="section-header">
             <div>
-              <h2>Recently Repaired Products</h2>
+              <h2 className="section-heading">Recently Repaired Products</h2>
               <p className="muted">Latest maintenance and repair activity.</p>
             </div>
+            <button type="button" className="link-btn" onClick={onOpenCostAnalysis}>
+              Cost Analysis
+              <ArrowRight size={14} />
+            </button>
           </div>
 
           {recentRepairs.length === 0 ? (
-            <div className="empty-state">
-              <h3>No service records yet</h3>
-              <p className="muted">
-                Service and repair records you log will appear here.
-              </p>
-            </div>
+            <EmptyState
+              icon={<Wrench size={18} />}
+              title="No service records yet"
+              description="Service and repair records you log will appear here."
+            />
           ) : (
-            <div className="warranty-list">
+            <div className="item-list">
               {recentRepairs.map((repair) => (
-                <article key={repair.id} className="warranty-card">
-                  <div className="warranty-card-main">
+                <article
+                  key={repair.id}
+                  className="list-card list-card-clickable"
+                  onClick={() => onSelectProduct(repair.product_id)}
+                >
+                  <div className="list-card-main">
                     <div className="title-row">
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => onSelectProduct(repair.product_id)}
-                      >
-                        {repair.product_name}
-                      </button>
+                      <span className="card-title-sm">{repair.product_name}</span>
                       <StatusBadge
                         variant={repair.cost > 0 ? 'warning' : 'active'}
                         label={formatCurrency(repair.cost)}
@@ -191,7 +231,7 @@ export default function DashboardPage({
                     <p className="muted">
                       {formatDate(repair.service_date)} · {repair.provider}
                     </p>
-                    <p className="warranty-coverage">{repair.issue_description}</p>
+                    <p className="card-body-text">{repair.issue_description}</p>
                   </div>
                 </article>
               ))}

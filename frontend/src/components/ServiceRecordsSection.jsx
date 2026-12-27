@@ -1,4 +1,8 @@
+import { Eye, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import EmptyState from './EmptyState';
+import PrimaryButton from './PrimaryButton';
+import SecondaryButton from './SecondaryButton';
 import StatusBadge from './StatusBadge';
 
 export default function ServiceRecordsSection({
@@ -13,17 +17,18 @@ export default function ServiceRecordsSection({
   const documentsById = new Map(documents.map((doc) => [doc.id, doc]));
 
   return (
-    <section className="card">
+    <div>
       <div className="section-header">
         <div>
-          <h2>Service &amp; Repair History</h2>
+          <h2 className="section-heading">Service &amp; Repair History</h2>
           <p className="muted">
             Log repairs, maintenance, provider details, and track total product ownership cost.
           </p>
         </div>
-        <button type="button" className="btn-primary btn-sm" onClick={onAdd}>
-          + Log Service
-        </button>
+        <PrimaryButton size="sm" onClick={onAdd}>
+          <Plus size={14} />
+          Log Service
+        </PrimaryButton>
       </div>
 
       {summary && (
@@ -44,22 +49,27 @@ export default function ServiceRecordsSection({
       )}
 
       {records.length === 0 ? (
-        <div className="empty-state">
-          <h3>No service or repair records yet</h3>
-          <p className="muted">
-            Click <strong>+ Log Service</strong> whenever this product is serviced or repaired.
-          </p>
-        </div>
+        <EmptyState
+          icon={<Wrench size={18} />}
+          title="No service or repair records yet"
+          description="Log maintenance or repairs whenever this product is serviced."
+          action={
+            <PrimaryButton size="sm" onClick={onAdd}>
+              <Plus size={14} />
+              Log Service
+            </PrimaryButton>
+          }
+        />
       ) : (
-        <div className="warranty-list">
+        <div className="item-list">
           {records.map((record) => {
             const linkedDoc = record.document_id ? documentsById.get(record.document_id) : null;
 
             return (
-              <article key={record.id} className="warranty-card">
-                <div className="warranty-card-main">
+              <article key={record.id} className="list-card">
+                <div className="list-card-main">
                   <div className="title-row">
-                    <h3>{record.provider}</h3>
+                    <h3 className="card-title-sm">{record.provider}</h3>
                     <StatusBadge
                       variant={record.cost > 0 ? 'warning' : 'active'}
                       label={record.cost > 0 ? formatCurrency(record.cost) : 'Covered (Rs. 0.00)'}
@@ -69,44 +79,50 @@ export default function ServiceRecordsSection({
                     Service Date: <strong>{formatDate(record.service_date)}</strong>
                     {record.receipt_filename ? ` · Receipt: ${record.receipt_filename}` : ''}
                   </p>
-                  <p className="warranty-coverage">
+                  <p className="card-body-text">
                     <strong>Issue:</strong> {record.issue_description}
                   </p>
-                  <p className="warranty-coverage">
+                  <p className="card-body-text">
                     <strong>Resolution:</strong> {record.work_performed}
                   </p>
                 </div>
 
                 <div className="actions-cell">
                   {linkedDoc && (
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
+                    <SecondaryButton
+                      size="sm"
+                      title="View Receipt"
                       onClick={() => onPreviewDocument(linkedDoc)}
                     >
-                      View Receipt
-                    </button>
+                      <Eye size={13} />
+                      Receipt
+                    </SecondaryButton>
                   )}
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
+                  <SecondaryButton
+                    size="sm"
+                    className="btn-icon"
+                    title="Edit Service Record"
+                    aria-label="Edit service record"
                     onClick={() => onEdit(record)}
                   >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-danger-outline btn-sm"
+                    <Pencil size={14} />
+                  </SecondaryButton>
+                  <SecondaryButton
+                    size="sm"
+                    variant="danger-outline"
+                    className="btn-icon"
+                    title="Delete Service Record"
+                    aria-label="Delete service record"
                     onClick={() => onDelete(record)}
                   >
-                    Delete
-                  </button>
+                    <Trash2 size={14} />
+                  </SecondaryButton>
                 </div>
               </article>
             );
           })}
         </div>
       )}
-    </section>
+    </div>
   );
 }
